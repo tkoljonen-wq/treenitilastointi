@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Treenitilastointi</title>
+
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#14161a">
+  <link rel="apple-touch-icon" href="icons/icon-192.svg">
+  <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     KOTI
+     ═══════════════════════════════════════════════════════════════ -->
+<section id="nakyma-koti" class="nakyma aktiivinen">
+  <header class="ylapalkki">
+    <h1>Treenitilastointi</h1>
+    <span id="synkronointitila" class="tila"></span>
+    <button class="kuvakenappi" data-toiminto="asetukset" aria-label="Asetukset">⚙</button>
+  </header>
+
+  <div class="sisalto">
+    <div class="kortti">
+      <div class="aikapalkki">
+        <div>
+          <h2 style="margin-bottom:4px">Treenin ajankohta</h2>
+          <div class="arvo" id="ajankohta-teksti">–</div>
+        </div>
+        <button class="kuvakenappi" id="muokkaa-ajankohtaa" aria-label="Muokkaa ajankohtaa">✎</button>
+      </div>
+      <div class="aikakentat" id="aikakentat" hidden>
+        <input type="date" id="kentta-pvm" aria-label="Päivämäärä">
+        <input type="time" id="kentta-aika" aria-label="Kellonaika">
+      </div>
+    </div>
+
+    <div class="kortti">
+      <h2 id="paivan-otsikko">Kirjatut liikkeet</h2>
+      <div id="paivan-kirjaukset"></div>
+    </div>
+  </div>
+
+  <div class="alapalkki">
+    <button class="nappi ensisijainen" data-toiminto="lisaa-liike">+ Lisää liike</button>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     LIIKKEEN VALINTA
+     ═══════════════════════════════════════════════════════════════ -->
+<section id="nakyma-liikevalinta" class="nakyma">
+  <header class="ylapalkki">
+    <button class="kuvakenappi" data-toiminto="koti" aria-label="Takaisin">←</button>
+    <h1>Valitse liike</h1>
+  </header>
+
+  <div class="sisalto">
+    <div class="hakupalkki">
+      <input type="search" id="liikehaku" placeholder="Hae liikettä…"
+             autocomplete="off" enterkeyhint="search">
+    </div>
+    <div class="liikelista" id="liikelista"></div>
+  </div>
+
+  <div class="alapalkki">
+    <button class="nappi" data-toiminto="uusi-liike">+ Uusi liike</button>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SYÖTTÖ
+     ═══════════════════════════════════════════════════════════════ -->
+<section id="nakyma-syotto" class="nakyma">
+  <header class="ylapalkki">
+    <button class="kuvakenappi" data-toiminto="takaisin-valintaan" aria-label="Takaisin">←</button>
+    <h1 id="syotto-otsikko">Liike</h1>
+  </header>
+
+  <div class="sisalto">
+    <!-- Vain muokkaustilassa: kirjauksen oma ajankohta -->
+    <div class="kortti" id="muokkaus-ajankohta" hidden>
+      <h2>Kirjauksen ajankohta</h2>
+      <div class="aikakentat">
+        <input type="date" id="muokkaus-pvm" aria-label="Päivämäärä">
+        <input type="time" id="muokkaus-aika" aria-label="Kellonaika">
+      </div>
+    </div>
+
+    <div id="edellinen-kortti"></div>
+
+    <!-- Vaihe 1: sarjojen määrä -->
+    <div class="kortti">
+      <h2>1. Sarjojen määrä</h2>
+      <div class="valintarivi" id="sarjavalinnat"></div>
+    </div>
+
+    <!-- Vaihe 2: painot -->
+    <div class="kortti askelma" id="askelma-painot" hidden>
+      <h2>2. Painot</h2>
+      <div id="painorivit"></div>
+      <div class="apurivi">
+        <button class="nappi" data-toiminto="sama-paino">Sama kaikkiin</button>
+        <button class="nappi" data-toiminto="kopioi-painot">Kopioi edellinen</button>
+      </div>
+    </div>
+
+    <!-- Vaihe 3: toistot -->
+    <div class="kortti askelma" id="askelma-toistot" hidden>
+      <h2>3. Toistot</h2>
+      <div id="toistorivit"></div>
+      <div class="apurivi">
+        <button class="nappi" data-toiminto="sama-toisto">Sama kaikkiin</button>
+        <button class="nappi" data-toiminto="kopioi-toistot">Kopioi edellinen</button>
+      </div>
+    </div>
+
+    <div class="kortti askelma" id="askelma-muistiinpano" hidden>
+      <h2>Muistiinpano</h2>
+      <input type="text" id="kentta-muistiinpano" placeholder="Vapaaehtoinen">
+    </div>
+
+    <!-- Vain muokkaustilassa -->
+    <button class="nappi vaarallinen" id="poista-kirjaus" hidden>
+      Poista kirjaus
+    </button>
+  </div>
+
+  <div class="alapalkki">
+    <button class="nappi ensisijainen" id="jatka-nappi" disabled>Valitse sarjojen määrä</button>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     ASETUKSET
+     ═══════════════════════════════════════════════════════════════ -->
+<section id="nakyma-asetukset" class="nakyma">
+  <header class="ylapalkki">
+    <button class="kuvakenappi" data-toiminto="koti" aria-label="Takaisin">←</button>
+    <h1>Asetukset</h1>
+  </header>
+
+  <div class="sisalto">
+    <div class="kortti">
+      <h2>Yhteys taulukkoon</h2>
+      <p class="ohje">
+        Osoite ja token tallentuvat vain tähän puhelimeen. Näin voit ottaa
+        oman taulukkosi käyttöön ilman että sovelluksen koodiin kosketaan.
+      </p>
+      <div class="kentta">
+        <label for="kentta-url">Apps Script Web App -osoite</label>
+        <input type="text" id="kentta-url" placeholder="https://script.google.com/macros/s/…/exec"
+               autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="kentta">
+        <label for="kentta-token">Token</label>
+        <input type="text" id="kentta-token" placeholder="Code.gs:n API_TOKEN"
+               autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="apurivi">
+        <button class="nappi" data-toiminto="testaa-yhteys">Testaa yhteys</button>
+        <button class="nappi ensisijainen" data-toiminto="tallenna-asetukset">Tallenna</button>
+      </div>
+      <p class="ohje" id="yhteystulos" style="margin-top:12px"></p>
+    </div>
+
+    <div class="kortti">
+      <h2>Synkronointi</h2>
+      <p class="ohje" id="synkronointitiedot"></p>
+      <button class="nappi" data-toiminto="synkronoi">Synkronoi nyt</button>
+    </div>
+
+    <div class="kortti">
+      <h2>Tietosuoja</h2>
+      <p class="ohje">
+        Sovellus ei kerää mitään tietoja itselleen. Treenidata on vain omassa
+        Google Sheets -taulukossasi ja tämän puhelimen muistissa.
+      </p>
+      <button class="nappi vaarallinen" data-toiminto="tyhjenna">
+        Tyhjennä paikallinen data
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     UUSI LIIKE
+     ═══════════════════════════════════════════════════════════════ -->
+<dialog id="dialogi-uusi-liike">
+  <h2>Uusi liike</h2>
+  <form method="dialog" id="lomake-uusi-liike">
+    <div class="kentta">
+      <label for="uusi-nimi">Nimi</label>
+      <input type="text" id="uusi-nimi" required autocomplete="off">
+    </div>
+    <div class="kentta">
+      <label for="uusi-lihasryhma">Lihasryhmä (vapaaehtoinen)</label>
+      <input type="text" id="uusi-lihasryhma" autocomplete="off">
+    </div>
+    <div class="kentta">
+      <label for="uusi-tyyppi">Tyyppi</label>
+      <select id="uusi-tyyppi">
+        <option value="paino">Painolla</option>
+        <option value="kehonpaino">Kehonpainolla</option>
+      </select>
+    </div>
+    <div class="dialoginapit">
+      <button class="nappi" value="peruuta" formnovalidate>Peruuta</button>
+      <button class="nappi ensisijainen" value="ok">Lisää</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="ilmoitus" id="ilmoitus" hidden role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="sheets.js"></script>
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function (virhe) {
+        console.warn('Service workerin rekisteröinti epäonnistui:', virhe);
+      });
+    });
+  }
+</script>
+
+</body>
+</html>

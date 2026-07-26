@@ -1,0 +1,9 @@
+# Alkuperäinen viitekuva käsin täytetystä taulukosta.
+# Ei kuulu sovellukseen, ja sisältää omia treenilukujasi.
+WhatsApp Image*.jpeg
+WhatsApp Image*.jpg
+
+# Käyttöjärjestelmän roskat
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,461 @@
+/* ═══════════════════════════════════════════════════════════════════
+   Treenitilastointi — tyylit
+   Mobiili edellä: suuret kosketusalueet, tumma teema, ei vaakavieritystä.
+   ═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  --tausta: #14161a;
+  --pinta: #1e2128;
+  --pinta-korkea: #272b34;
+  --reuna: #343945;
+  --teksti: #eef0f4;
+  --teksti-himmea: #9aa2b1;
+  --korostus: #ff8c42;
+  --korostus-tumma: #c96a2e;
+  --onnistui: #4ade80;
+  --varoitus: #fbbf24;
+  --virhe: #f87171;
+
+  --pyoristys: 14px;
+  --kosketus: 52px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+body {
+  background: var(--tausta);
+  color: var(--teksti);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: contain;
+}
+
+/* Käyttäjän valitsemat arvot eivät saa kadota tekstivalintaan salilla */
+button, .valinta { -webkit-tap-highlight-color: transparent; }
+
+/* ─── Rakenne ─────────────────────────────────────────────────────── */
+
+.nakyma { display: none; }
+.nakyma.aktiivinen { display: block; }
+
+.ylapalkki {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+  background: var(--tausta);
+  border-bottom: 1px solid var(--reuna);
+}
+
+.ylapalkki h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sisalto {
+  padding: 12px;
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+}
+
+.alapalkki {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--tausta) 70%, transparent);
+}
+
+/* ─── Painikkeet ──────────────────────────────────────────────────── */
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.nappi {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--kosketus);
+  padding: 12px 16px;
+  border-radius: var(--pyoristys);
+  background: var(--pinta-korkea);
+  border: 1px solid var(--reuna);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.nappi.ensisijainen {
+  background: var(--korostus);
+  border-color: var(--korostus);
+  color: #14161a;
+  font-weight: 700;
+}
+
+.nappi.ensisijainen:disabled {
+  background: var(--pinta-korkea);
+  border-color: var(--reuna);
+  color: var(--teksti-himmea);
+  font-weight: 500;
+}
+
+.nappi.vaarallinen {
+  border-color: var(--virhe);
+  color: var(--virhe);
+}
+
+.nappi:active { transform: scale(0.985); }
+
+.kuvakenappi {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 12px;
+  font-size: 20px;
+  color: var(--teksti-himmea);
+}
+
+.kuvakenappi:active { background: var(--pinta); }
+
+/* ─── Kortit ──────────────────────────────────────────────────────── */
+
+.kortti {
+  background: var(--pinta);
+  border: 1px solid var(--reuna);
+  border-radius: var(--pyoristys);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.kortti h2 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--teksti-himmea);
+}
+
+.tyhja {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--teksti-himmea);
+}
+
+/* ─── Päivämäärä ja aika ──────────────────────────────────────────── */
+
+.aikapalkki {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.aikapalkki .arvo {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.aikakentat {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.aikakentat input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ─── Lomakekentät ────────────────────────────────────────────────── */
+
+input[type="text"],
+input[type="date"],
+input[type="time"],
+input[type="search"],
+select {
+  width: 100%;
+  min-height: var(--kosketus);
+  padding: 12px 14px;
+  border-radius: var(--pyoristys);
+  border: 1px solid var(--reuna);
+  background: var(--pinta-korkea);
+  color: var(--teksti);
+  font: inherit;
+}
+
+input:focus, select:focus {
+  outline: 2px solid var(--korostus);
+  outline-offset: -1px;
+}
+
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--teksti-himmea);
+}
+
+.kentta { margin-bottom: 14px; }
+
+/* ─── Liikelista ──────────────────────────────────────────────────── */
+
+.hakupalkki { margin-bottom: 12px; }
+
+.liikelista { display: flex; flex-direction: column; gap: 8px; }
+
+.liikerivi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--kosketus);
+  padding: 12px 14px;
+  border-radius: var(--pyoristys);
+  background: var(--pinta);
+  border: 1px solid var(--reuna);
+  text-align: left;
+}
+
+.liikerivi .nimi { flex: 1; font-weight: 500; }
+
+.liikerivi .lisatieto {
+  font-size: 13px;
+  color: var(--teksti-himmea);
+}
+
+.ryhmaotsikko {
+  margin: 16px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--teksti-himmea);
+}
+
+.ryhmaotsikko:first-child { margin-top: 0; }
+
+/* ─── Sarjamäärän valinta ─────────────────────────────────────────── */
+
+.valintarivi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+  gap: 8px;
+}
+
+.valinta {
+  min-height: var(--kosketus);
+  border-radius: var(--pyoristys);
+  background: var(--pinta-korkea);
+  border: 1px solid var(--reuna);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.valinta.valittu {
+  background: var(--korostus);
+  border-color: var(--korostus);
+  color: #14161a;
+}
+
+/* ─── Sarjarivit (paino / toistot) ────────────────────────────────── */
+
+.sarjarivi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sarjarivi .numero {
+  flex: 0 0 30px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--teksti-himmea);
+  text-align: center;
+}
+
+.askel {
+  flex: 0 0 48px;
+  height: var(--kosketus);
+  border-radius: var(--pyoristys);
+  background: var(--pinta-korkea);
+  border: 1px solid var(--reuna);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+}
+
+.askel:active { background: var(--korostus-tumma); }
+
+.sarjarivi input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.yksikko {
+  flex: 0 0 auto;
+  font-size: 14px;
+  color: var(--teksti-himmea);
+}
+
+.apurivi {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.apurivi .nappi {
+  min-height: 42px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+/* ─── Edellinen kerta ─────────────────────────────────────────────── */
+
+.edellinen { border-color: var(--korostus-tumma); }
+
+.edellinen .paiva {
+  font-size: 13px;
+  color: var(--teksti-himmea);
+  margin-bottom: 8px;
+}
+
+.sarjaliput {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.sarjalippu {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--pinta-korkea);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Tänään kirjatut ─────────────────────────────────────────────── */
+
+.kirjaus {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--reuna);
+}
+
+.kirjaus:last-child { border-bottom: none; }
+
+.kirjaus-tiedot {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  text-align: left;
+}
+
+.kirjaus .liike { font-weight: 600; margin-bottom: 3px; }
+
+.kirjaus .sarjat {
+  font-size: 14px;
+  color: var(--teksti-himmea);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ─── Synkronoinnin tila ──────────────────────────────────────────── */
+
+.tila {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--teksti-himmea);
+}
+
+.tila.odottaa { color: var(--varoitus); }
+.tila.virhe { color: var(--virhe); }
+.tila.valmis { color: var(--onnistui); }
+
+/* ─── Ilmoitukset ─────────────────────────────────────────────────── */
+
+.ilmoitus {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 40;
+  padding: 14px 16px;
+  border-radius: var(--pyoristys);
+  background: var(--pinta-korkea);
+  border: 1px solid var(--reuna);
+  font-size: 15px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.ilmoitus[hidden] { display: none; }
+.ilmoitus.onnistui { border-color: var(--onnistui); }
+.ilmoitus.virhe { border-color: var(--virhe); }
+
+/* ─── Dialogi ─────────────────────────────────────────────────────── */
+
+dialog {
+  width: min(440px, calc(100vw - 24px));
+  padding: 18px;
+  border: 1px solid var(--reuna);
+  border-radius: var(--pyoristys);
+  background: var(--pinta);
+  color: var(--teksti);
+}
+
+dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+
+dialog h2 { margin: 0 0 14px; font-size: 18px; }
+
+.dialoginapit { display: flex; gap: 8px; margin-top: 6px; }
+
+/* ─── Askelmat syöttönäkymässä ────────────────────────────────────── */
+
+.askelma[hidden] { display: none; }
+
+#poista-kirjaus { margin-top: 6px; }
+#poista-kirjaus[hidden] { display: none; }
+
+.ohje {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--teksti-himmea);
+}
