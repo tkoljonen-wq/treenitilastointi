@@ -3,6 +3,8 @@
 PWA treenitulosten kirjaamiseen Android-puhelimella. Data tallentuu omaan
 Google Sheets -taulukkoon. Ei omaa palvelinta, ei tilejä, ei seurantaa.
 
+**Sovellus: https://tkoljonen-wq.github.io/treenitilastointi/**
+
 - Suunnittelu ja tietomalli: [SUUNNITELMA.md](SUUNNITELMA.md)
 - Taustapalvelun käyttöönotto: [KAYTTOONOTTO.md](KAYTTOONOTTO.md)
 
