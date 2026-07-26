@@ -108,8 +108,10 @@ joten taulukkoa ei tarvitse jakaa julkisesti.
 
 | Kutsu | Tarkoitus |
 |-------|-----------|
-| `GET ?action=bootstrap` | Liikelista + lokihistoria (esim. 12 kk) käynnistyksessä |
-| `POST {action:"save"}` | Yhden liikkeen sarjat yhdellä kertaa |
+| `GET ?action=ping` | Yhteystesti, ei vaadi tokenia |
+| `GET ?action=bootstrap` | Liikelista + lokihistoria (12 kk) käynnistyksessä |
+| `POST {action:"save"}` | Tallenna tai muokkaa kirjauksia |
+| `POST {action:"delete"}` | Poista kirjaukset |
 | `POST {action:"addExercise"}` | Uusi liike `Liikkeet`-välilehdelle |
 
 **Suojaus:** pitkä satunnainen token jokaisessa pyynnössä, jotta pelkän
@@ -117,17 +119,19 @@ URL:n arvaaminen ei riitä.
 
 Osoite ja token voidaan antaa kahdella tavalla:
 
-1. **Sovelluksen asetusnäkymässä** — arvot tallentuvat vain puhelimen
-   muistiin. Tämä on ainoa tapa pitää ne poissa julkisesta reposta, ja se
-   antaa varsinaisen käyttäjän ottaa oman taulukkonsa käyttöön koskematta
-   koodiin.
-2. **`config.js`-tiedostossa** — kätevää kehitysvaiheessa. Huomaa, että
-   GitHub Pages tarjoilee tiedoston sellaisenaan, joten julkisessa repossa
-   arvot ovat kenen tahansa luettavissa. Salaisuutta ei voi piilottaa
-   selaimessa ajettavaan sovellukseen.
+1. **`config.js`-tiedostossa** — *tämä on käytössä.* Sovellus toimii heti
+   eikä käyttäjän tarvitse syöttää mitään. Koska repo on julkinen, arvot
+   ovat kenen tahansa luettavissa; ks. luku 9.
+2. **Sovelluksen asetusnäkymässä** — arvot tallentuvat vain puhelimen
+   muistiin ja ohittavat `config.js`-tiedoston. Ainoa tapa pitää ne poissa
+   julkisesta reposta, ja antaa toisen käyttäjän ottaa oman taulukkonsa
+   käyttöön koskematta koodiin.
 
-**Idempotenssi:** jokaisella kirjauksella UUID; skripti ohittaa jo
-tunnetun ID:n, joten offline-jonon uudelleenlähetys ei tuota duplikaatteja.
+**Idempotenssi:** jokaisella kirjauksella UUID. `save` kirjoittaa saman
+tunnisteen rivit uusiksi samaan kohtaan lokia, joten sama kutsu käy sekä
+uudelle kirjaukselle että muokkaukselle eikä offline-jonon
+uudelleenlähetys tuota duplikaatteja. `delete` ohittaa tuntemattoman
+tunnisteen hiljaisesti, joten sekin on turvallista toistaa.
 
 ---
 
@@ -246,6 +250,21 @@ sellainen, ettei dataa päädy käyttäjän hallinnan ulkopuolelle:
   muistissa
 - sovelluksessa "Tyhjennä paikallinen data" -toiminto
 
+### Tietoinen poikkeus: token julkisessa repossa
+
+Token on `config.js`-tiedostossa ja repo on julkinen, joten **kuka tahansa
+tiedoston löytävä voi lukea, muokata ja poistaa taulukon rivejä.** Tämä
+valittiin käytön helppouden vuoksi: mitään ei tarvitse syöttää asetuksiin.
+
+Selaimessa ajettavaan sovellukseen ei voi piilottaa salaisuutta, joten
+vaihtoehtoja on kaksi: token koodissa (helppo, julkinen) tai token
+syötettynä puhelimessa (yksi lisävaihe, pysyy yksityisenä). Jälkimmäiseen
+siirtyminen on kuvattu [README.md](README.md#julkaisu):ssä.
+
+Riski koskee vain tämän sovelluksen omaa taulukkoa. Token ei anna pääsyä
+Google-tiliin, muihin taulukoihin eikä mihinkään muuhun — Apps Script
+-skripti käsittelee vain `SHEET_ID`-vakiossa nimettyä taulukkoa.
+
 ---
 
 ## 10. Tiedostorakenne
@@ -279,11 +298,22 @@ apps-script/Code.gs   kopioidaan Google Apps Scriptiin
 | 6 | Uuden liikkeen lisääminen | ✅ valmis |
 | 7 | Offline-jono ja synkronointi-indikaattori | ✅ valmis |
 | 8 | `Näkymä`-välilehti + viimeistely | ✅ valmis |
-
 | 9 | Kirjauksen muokkaus ja poisto sovelluksesta | ✅ valmis |
+| 10 | Julkaisu GitHub Pagesiin | ✅ valmis |
 
-Testaamatta oikealla laitteella: asennus aloitusnäytölle ja
-standalone-tila. Nämä vaativat GitHub Pages -julkaisun.
+### Julkaisu
+
+- Repo: https://github.com/tkoljonen-wq/treenitilastointi (julkinen)
+- Sovellus: https://tkoljonen-wq.github.io/treenitilastointi/
+- Lähde: `main`-haaran juuri. Muutokset tuotantoon pushilla.
+
+Julkaistusta osoitteesta varmistettu: sovellus latautuu, synkronoi
+taulukon, service worker rekisteröityy, manifest ja kaikki kolme ikonia
+latautuvat oikein, ei konsolivirheitä.
+
+**Testaamatta:** asennus Android-puhelimen aloitusnäytölle ja
+standalone-tila oikealla laitteella. Selainpuolen edellytykset ovat
+kunnossa, mutta itse asennuskokemusta ei ole kokeiltu.
 
 ### Myöhemmin harkittavaa
 
@@ -297,3 +327,8 @@ standalone-tila. Nämä vaativat GitHub Pages -julkaisun.
 - Taulukon muoto: **normalisoitu `Loki` + `Näkymä`-välilehti**
 - Kuvan "Sjmv" = **suorin jaloin maastaveto**
 - Painoyksikkö **kg**, askelnappien askel **0,5 kg**
+- `Näkymä` kootaan **skriptillä**, ei taulukkokaavoilla — ryhmittely
+  tunnisteen mukaan ja arvojen yhdistäminen viivalla olisi kaavoina hauras
+- `Liikkeet`-välilehdelle **Aliakset**-sarake, jotta "sjmv" löytää liikkeen
+- Repo **julkinen** ja **token koodissa** — helppous ennen yksityisyyttä,
+  ks. luku 9

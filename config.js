@@ -29,10 +29,13 @@ window.TREENI_CONFIG = {
   //
   //  Sama arvo kuin Code.gs-tiedoston API_TOKEN.
   //
-  //  HUOM: jos tämä repo on julkinen GitHubissa, tähän kirjoitettu
-  //  osoite ja token ovat kenen tahansa luettavissa. Silloin jätä
-  //  molemmat tyhjiksi ja syötä ne sovelluksen asetusnäkymässä —
-  //  ne tallentuvat vain puhelimen omaan muistiin.
+  //  HUOM: tämä repo on julkinen, joten tässä oleva token on kenen
+  //  tahansa luettavissa ja sillä pääsee muokkaamaan taulukon rivejä.
+  //  Se on tietoinen valinta: sovellus toimii heti ilman asetuksia.
+  //
+  //  Jos haluat pitää tokenin yksityisenä, jätä tämä tyhjäksi ja syötä
+  //  se sovelluksen asetusnäkymässä — silloin se tallentuu vain
+  //  puhelimen omaan muistiin. Ks. README.md, kohta Julkaisu.
   // ─────────────────────────────────────────────────────────────────
   API_TOKEN: 'EjrB4hQ3NqHC0475Kj1pAXIGmylRidkuFyJcdD8I',
 

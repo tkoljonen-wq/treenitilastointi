@@ -52,39 +52,55 @@ kun verkko on käytettävissä. Yläpalkin merkki kertoo tilan:
 | `⚠` | Synkronointi epäonnistui, yritetään uudelleen |
 | `⚙` | Yhteyttä ei ole vielä määritetty |
 
-Jokaisella kirjauksella on oma tunniste, ja palvelin ohittaa jo tallennetut
-— uudelleenlähetys ei tuota kaksoiskappaleita.
+Jokaisella kirjauksella on oma tunniste. Palvelin kirjoittaa saman
+tunnisteen rivit uusiksi, joten uudelleenlähetys ei tuota
+kaksoiskappaleita, ja tuntemattoman tunnisteen poisto ohitetaan.
 
 ## Asennus puhelimeen
 
-Avaa GitHub Pages -osoite Chromella Androidilla → valikko →
-**Lisää aloitusnäyttöön**. Sovellus käynnistyy tämän jälkeen omana
-ikkunanaan ilman selaimen osoitepalkkia.
+Avaa https://tkoljonen-wq.github.io/treenitilastointi/ Chromella
+Androidilla → valikko (⋮) → **Lisää aloitusnäyttöön**. Sovellus
+käynnistyy tämän jälkeen omana ikkunanaan ilman selaimen osoitepalkkia.
 
-## Yhteyden määritys puhelimessa
+Palvelinosoite ja token ovat [`config.js`](config.js)-tiedostossa, joten
+sovellus toimii heti eikä asetuksiin tarvitse koskea.
+
+## Yhteyden vaihtaminen toiseen taulukkoon
 
 Asetukset (⚙) → syötä Apps Script Web App -osoite ja token → **Testaa
 yhteys** → **Tallenna**.
 
-Arvot tallentuvat vain tähän puhelimeen. Näin oman taulukon voi ottaa
-käyttöön koskematta sovelluksen koodiin.
+Näin annetut arvot tallentuvat vain kyseiseen puhelimeen ja ohittavat
+`config.js`-tiedoston arvot. Toinen käyttäjä voi siis ottaa oman
+taulukkonsa käyttöön koskematta koodiin.
 
-## Julkaisu GitHub Pagesiin
+## Julkaisu
+
+Sovellus on julkaistu GitHub Pagesista `main`-haaran juuresta. Muutokset
+menevät tuotantoon pushilla:
 
 ```bash
-git init && git add . && git commit -m "Treenitilastointi" && git branch -M main
+git push
 ```
 
-Luo repo GitHubissa, työnnä sisältö sinne ja ota **Settings → Pages →
-Deploy from a branch → main / (root)** käyttöön.
+Kaikki polut ovat suhteellisia, joten sovellus toimii alihakemistossa
+`käyttäjä.github.io/repo/` sellaisenaan.
 
-Kaikki polut ovat suhteellisia, joten sovellus toimii sellaisenaan
-alihakemistossa `käyttäjä.github.io/repo/`.
-
-> Jos repo on julkinen, [`config.js`](config.js)-tiedostoon kirjoitetut
-> arvot ovat kenen tahansa luettavissa. Selaimessa ajettavaan sovellukseen
-> ei voi piilottaa salaisuutta. Jätä siis kenttä `API_TOKEN` tyhjäksi ja
-> syötä arvot sovelluksen asetusnäkymässä.
+> **Repo on julkinen ja token on koodissa.** Tämä oli tietoinen valinta
+> käytön helppouden vuoksi: kukaan ei joudu syöttämään mitään asetuksia.
+> Hinta on, että kuka tahansa `config.js`-tiedoston löytävä voi lukea,
+> muokata ja poistaa taulukon rivejä. Selaimessa ajettavaan sovellukseen
+> ei voi piilottaa salaisuutta, joten vaihtoehdot ovat token koodissa tai
+> token syötettynä puhelimessa.
+>
+> Tokenin vaihto, jos linja muuttuu:
+> 1. Aja `arvoToken` Apps Script -editorissa
+> 2. Päivitä `API_TOKEN` [`apps-script/Code.gs`](apps-script/Code.gs) ja
+>    julkaise uusi versio — vanha token lakkaa toimimasta heti
+> 3. Tyhjennä `API_TOKEN` [`config.js`](config.js), committaa ja pushaa
+> 4. Syötä uusi token puhelimessa asetuksista
+>
+> Pelkkä tokenin poistaminen GitHubista ei riitä — arvo jää git-historiaan.
 
 ## Kehitys
 

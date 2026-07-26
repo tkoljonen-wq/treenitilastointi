@@ -127,17 +127,19 @@ merkkiä*. Käy läpi tässä järjestyksessä:
 
 ## Vaihe 7 — Kerro osoite sovellukselle
 
-Kaksi tapaa, valitse jompikumpi:
+Kaksi tapaa. Nykyinen julkaisu käyttää tapaa A.
 
-**A) Sovelluksen asetusnäkymässä puhelimella** *(suositus)*
-Osoite ja token tallentuvat vain puhelimen muistiin, eivät koskaan
-GitHubiin. Näin varsinainen käyttäjä voi ottaa oman taulukkonsa käyttöön
-ilman että koodiin kosketaan.
+**A) Tiedostossa [`config.js`](config.js)** — *käytössä nyt*
+Kirjoita arvot `APPS_SCRIPT_URL`- ja `API_TOKEN`-riveille. Sovellus toimii
+heti eikä käyttäjän tarvitse syöttää mitään. Koska repo on julkinen, arvot
+ovat kenen tahansa luettavissa — tämä on tietoinen valinta helppouden
+vuoksi. Ks. [README.md](README.md#julkaisu).
 
-**B) Tiedostossa [`config.js`](config.js)**
-Kirjoita arvot `APPS_SCRIPT_URL`- ja `API_TOKEN`-riveille. Kätevää
-kehitysvaiheessa. Huomaa, että julkisessa GitHub-repossa nämä arvot ovat
-kenen tahansa luettavissa.
+**B) Sovelluksen asetusnäkymässä puhelimella**
+Osoite ja token tallentuvat vain puhelimen muistiin ja ohittavat
+`config.js`-tiedoston arvot. Näin toinen käyttäjä voi ottaa oman
+taulukkonsa käyttöön koskematta koodiin — ja tämä on ainoa tapa pitää
+arvot poissa julkisesta reposta.
 
 ---
 
