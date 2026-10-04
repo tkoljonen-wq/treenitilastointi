@@ -9,7 +9,10 @@
  * alihakemistosta.
  */
 
-const CACHE = 'treenitilastointi-v1';
+// Origin tkoljonen-wq.github.io on jaettu muiden sovellusten kanssa:
+// poistetaan vain tämän sovelluksen omat vanhat välimuistit
+const CACHE_PREFIX = 'treenitilastointi-';
+const CACHE = CACHE_PREFIX + 'v2';
 
 const TIEDOSTOT = [
   './',
@@ -38,7 +41,7 @@ self.addEventListener('activate', function (event) {
     caches.keys()
       .then(function (avaimet) {
         return Promise.all(avaimet.map(function (avain) {
-          if (avain !== CACHE) return caches.delete(avain);
+          if (avain.startsWith(CACHE_PREFIX) && avain !== CACHE) return caches.delete(avain);
         }));
       })
       .then(function () { return self.clients.claim(); })
