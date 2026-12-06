@@ -7,3 +7,6 @@ WhatsApp Image*.jpg
 Thumbs.db
 desktop.ini
 .DS_Store
+# Firestoren säännöt sisältävät sallittujen tilien sähköpostit: vain tällä
+# koneella. Pohja ilman osoitteita: firestore.rules.example
+firestore.rules

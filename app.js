@@ -26,7 +26,9 @@
     painot: [],
     toistot: [],
     vaihe: 'sarjat',
-    synkronoiKesken: false
+    kayttaja: null,      // { nimi, email }
+    odottaa: false,      // kirjoituksia, joita palvelin ei ole vielä vahvistanut
+    valimuistista: true  // tieto puhelimen välimuistista, ei palvelimelta
   };
 
   // ═════════════════════════════════════════════════════════════════
@@ -210,9 +212,9 @@
     if (!tila.liikkeet.length) {
       const tyhja = document.createElement('div');
       tyhja.className = 'tyhja';
-      tyhja.textContent = Store.onAsetettu()
-        ? 'Liikelista on tyhjä. Synkronoi asetuksista.'
-        : 'Yhteyttä ei ole vielä määritetty. Käy asetuksissa.';
+      tyhja.textContent = tila.valimuistista
+        ? 'Liikelista latautuu, kun verkkoyhteys on käytettävissä.'
+        : 'Liikelista on tyhjä. Lisää liike alhaalta.';
       sailio.appendChild(tyhja);
       return;
     }
@@ -718,18 +720,19 @@
       synced: false
     };
 
-    Store.tallennaKirjaus(kirjaus)
-      .then(lataaPaikallinen)
-      .then(function () {
-        tila.muokattava = null;
-        naytaNakyma('koti');
-        ilmoita((muokataan ? 'Muutokset tallennettu: ' : 'Tallennettu: ') +
-                kirjaus.exercise, 'onnistui');
-        synkronoi(true);
-      })
-      .catch(function (virhe) {
-        ilmoita('Tallennus epäonnistui: ' + virhe.message, 'virhe');
-      });
+    // Firestore näyttää kirjauksen kuuntelijassa heti, myös ilman verkkoa,
+    // ja lähettää sen palvelimelle kun yhteys on olemassa.
+    try {
+      Db.tallennaKirjaus(kirjaus);
+    } catch (virhe) {
+      ilmoita('Tallennus epäonnistui: ' + virhe.message, 'virhe');
+      return;
+    }
+
+    tila.muokattava = null;
+    naytaNakyma('koti');
+    ilmoita((muokataan ? 'Muutokset tallennettu: ' : 'Tallennettu: ') +
+            kirjaus.exercise, 'onnistui');
   }
 
   function varmistaPoisto(kirjaus) {
@@ -737,22 +740,20 @@
       'Poistetaanko kirjaus?\n\n' +
       kirjaus.exercise + '\n' +
       kuvaaSarjat(kirjaus) + '\n' +
-      muotoilePvm(kirjaus.date) + (kirjaus.time ? ' klo ' + kirjaus.time : '') +
-      '\n\nPoisto koskee myös Google Sheets -taulukkoa.'
+      muotoilePvm(kirjaus.date) + (kirjaus.time ? ' klo ' + kirjaus.time : '')
     );
     if (!vahvistus) return;
 
-    Store.merkitsePoistetuksi(kirjaus.id)
-      .then(lataaPaikallinen)
-      .then(function () {
-        tila.muokattava = null;
-        naytaNakyma('koti');
-        ilmoita('Kirjaus poistettu', 'onnistui');
-        synkronoi(true);
-      })
-      .catch(function (virhe) {
-        ilmoita('Poisto epäonnistui: ' + virhe.message, 'virhe');
-      });
+    try {
+      Db.poistaKirjaus(kirjaus.id);
+    } catch (virhe) {
+      ilmoita('Poisto epäonnistui: ' + virhe.message, 'virhe');
+      return;
+    }
+
+    tila.muokattava = null;
+    naytaNakyma('koti');
+    ilmoita('Kirjaus poistettu', 'onnistui');
   }
 
   // ═════════════════════════════════════════════════════════════════
@@ -790,21 +791,13 @@
       active: true
     };
 
-    // Lisätään heti paikallisesti, jotta liike on käytettävissä myös
-    // ilman verkkoa. Palvelin saa tiedon kun yhteys on olemassa.
-    tila.liikkeet.push(liike);
-    Store.lisaaLiike(liike);
-    piirraLiikelista($('#liikehaku').value);
-
-    Sheets.lisaaLiike(liike)
-      .then(function () { ilmoita('Liike lisätty', 'onnistui'); })
-      .catch(function (virhe) {
-        ilmoita('Liike lisätty vain puhelimeen: ' + virhe.message, 'virhe');
-      });
+    // Kuuntelija päivittää listan heti, myös ilman verkkoa.
+    Db.lisaaLiike(liike);
+    ilmoita('Liike lisätty', 'onnistui');
   }
 
   // ═════════════════════════════════════════════════════════════════
-  //   Synkronointi
+  //   Synkronointitila
   // ═════════════════════════════════════════════════════════════════
 
   function paivitaTila(teksti, luokka) {
@@ -813,76 +806,88 @@
     el.className = 'tila' + (luokka ? ' ' + luokka : '');
   }
 
+  /** Yläpalkin merkki Firestoren metatiedoista. */
+  function piirraSynkronointitila() {
+    const odottavia = tila.kirjaukset.filter(function (k) { return !k.synced; }).length;
+
+    if (tila.odottaa) {
+      paivitaTila('⏳' + (odottavia ? ' ' + odottavia : ''), 'odottaa');
+    } else if (tila.valimuistista) {
+      paivitaTila('○ offline', 'odottaa');
+    } else {
+      paivitaTila('✓', 'valmis');
+    }
+  }
+
+  /** Firestoren kuuntelija kutsuu tätä aina kun data tai sen tila muuttuu. */
+  function kunDataMuuttuu(data) {
+    tila.kirjaukset = data.kirjaukset;
+    tila.liikkeet = data.liikkeet;
+    tila.odottaa = data.odottaa;
+    tila.valimuistista = data.valimuistista;
+
+    piirraKoti();
+    piirraSynkronointitila();
+
+    if ($('#nakyma-liikevalinta').classList.contains('aktiivinen')) {
+      piirraLiikelista($('#liikehaku').value);
+    }
+    if ($('#nakyma-asetukset').classList.contains('aktiivinen')) {
+      piirraAsetustiedot();
+    }
+  }
+
   /**
-   * Lähettää ensin jonossa olevat kirjaukset ja hakee vasta sitten
-   * historian — näin juuri tallennettu treeni on mukana vastauksessa.
+   * Lukuvirhe. permission-denied tarkoittaa, että tili ei ole sallittujen
+   * listalla (Firestoren säännöt) — kirjataan ulos.
    */
-  function synkronoi(hiljainen) {
-    if (tila.synkronoiKesken) return Promise.resolve();
-
-    if (!Store.onAsetettu()) {
-      paivitaTila('⚙ ei yhteyttä', 'virhe');
-      return Promise.resolve();
+  function kunLukuEpaonnistuu(virhe) {
+    console.error(virhe);
+    if (virhe && virhe.code === 'permission-denied') {
+      const email = tila.kayttaja ? tila.kayttaja.email : '';
+      Db.kirjauduUlos();
+      naytaKirjautuminen('Tilillä ' + email + ' ei ole käyttöoikeutta tähän sovellukseen.');
+      return;
     }
-
-    if (!navigator.onLine) {
-      return odottavia().then(function (maara) {
-        paivitaTila(maara ? '⏳ ' + maara + ' odottaa' : '○ offline', 'odottaa');
-      });
-    }
-
-    tila.synkronoiKesken = true;
-    paivitaTila('↻', '');
-
-    return Store.haeJono()
-      .then(function (jono) {
-        if (!jono.length) return null;
-        return Sheets.tallenna(jono).then(function () {
-          return Store.merkitseSynkronoiduiksi(jono.map(function (k) { return k.id; }));
-        });
-      })
-      .then(function () { return Store.haePoistojono(); })
-      .then(function (poistot) {
-        if (!poistot.length) return null;
-        const idt = poistot.map(function (k) { return k.id; });
-        return Sheets.poista(idt).then(function () {
-          return Store.poistaLopullisesti(idt);
-        });
-      })
-      .then(function () { return Sheets.bootstrap(); })
-      .then(function (data) {
-        return Store.tallennaLiikkeet(data.exercises || [])
-          .then(function () { return Store.yhdistaHistoria(data.history || []); });
-      })
-      .then(function () { return lataaPaikallinen(); })
-      .then(function () { return Store.tallennaMeta('viimeSynkronointi', new Date().toISOString()); })
-      .then(function () {
-        paivitaTila('✓', 'valmis');
-        if (!hiljainen) ilmoita('Synkronoitu', 'onnistui');
-      })
-      .catch(function (virhe) {
-        paivitaTila('⚠', 'virhe');
-        if (!hiljainen) ilmoita('Synkronointi epäonnistui: ' + virhe.message, 'virhe');
-        return odottavia().then(function (maara) {
-          if (maara) paivitaTila('⏳ ' + maara, 'odottaa');
-        });
-      })
-      .then(function () { tila.synkronoiKesken = false; });
+    paivitaTila('⚠', 'virhe');
+    ilmoita('Tietojen haku epäonnistui: ' + virhe.message, 'virhe');
   }
 
-  /** Lähettämättömät tallennukset ja poistot yhteensä. */
-  function odottavia() {
-    return Promise.all([Store.haeJono(), Store.haePoistojono()])
-      .then(function (tulokset) { return tulokset[0].length + tulokset[1].length; });
+  // ═════════════════════════════════════════════════════════════════
+  //   Kirjautuminen
+  // ═════════════════════════════════════════════════════════════════
+
+  function naytaKirjautuminen(virheviesti) {
+    tila.kayttaja = null;
+    tila.kirjaukset = [];
+    tila.liikkeet = [];
+    $('#kirjautumisvirhe').textContent = virheviesti ? '⚠ ' + virheviesti : '';
+    paivitaTila('', '');
+    naytaNakyma('kirjautuminen');
   }
 
-  function lataaPaikallinen() {
-    return Promise.all([Store.haeLiikkeet(), Store.haeKirjaukset()])
-      .then(function (tulokset) {
-        tila.liikkeet = tulokset[0];
-        tila.kirjaukset = tulokset[1];
-        piirraKoti();
-      });
+  function kunKirjautuminenMuuttuu(kayttaja, virheviesti) {
+    if (!kayttaja) {
+      naytaKirjautuminen(virheviesti);
+      return;
+    }
+
+    const vaihtui = !tila.kayttaja || tila.kayttaja.email !== kayttaja.email;
+    tila.kayttaja = kayttaja;
+    Db.kuuntele(kunDataMuuttuu, kunLukuEpaonnistuu);
+    if (vaihtui) naytaNakyma('koti');
+  }
+
+  function kirjaudu() {
+    $('#kirjautumisvirhe').textContent = '';
+    Db.kirjaudu().catch(function (virhe) {
+      $('#kirjautumisvirhe').textContent = '⚠ ' + (virhe.message || 'Kirjautuminen epäonnistui');
+    });
+  }
+
+  function kirjauduUlos() {
+    if (!confirm('Kirjaudutaanko ulos?')) return;
+    Db.kirjauduUlos();
   }
 
   // ═════════════════════════════════════════════════════════════════
@@ -890,66 +895,79 @@
   // ═════════════════════════════════════════════════════════════════
 
   function avaaAsetukset() {
-    $('#kentta-url').value = Store.haeUrl();
-    $('#kentta-token').value = Store.haeToken();
-    $('#yhteystulos').textContent = '';
-
-    Store.haeMeta('viimeSynkronointi').then(function (aika) {
-      return Store.haeJono().then(function (jono) {
-        $('#synkronointitiedot').textContent =
-          (aika ? 'Viimeksi synkronoitu ' + new Date(aika).toLocaleString('fi-FI')
-                : 'Ei vielä synkronoitu') +
-          (jono.length ? ' · ' + jono.length + ' kirjausta odottaa lähetystä' : '');
-      });
-    });
-
+    piirraAsetustiedot();
     naytaNakyma('asetukset');
   }
 
-  function testaaYhteys() {
-    const url = $('#kentta-url').value.trim();
-    const token = $('#kentta-token').value.trim();
-    const tulos = $('#yhteystulos');
+  function piirraAsetustiedot() {
+    const k = tila.kayttaja;
+    $('#tilitiedot').textContent = k ? 'Kirjautuneena: ' + (k.nimi ? k.nimi + ', ' : '') + k.email : '';
 
-    tulos.textContent = 'Testataan…';
+    const odottavia = tila.kirjaukset.filter(function (kirjaus) { return !kirjaus.synced; }).length;
+    let teksti;
+    if (tila.odottaa) {
+      teksti = 'Muutoksia odottaa lähetystä' +
+        (odottavia ? ' (' + odottavia + ' kirjausta)' : '') +
+        '. Ne lähtevät automaattisesti, kun verkko on käytettävissä.';
+    } else if (tila.valimuistista) {
+      teksti = 'Ei yhteyttä palvelimeen. Kirjaukset tallentuvat puhelimeen ja lähtevät myöhemmin.';
+    } else {
+      teksti = 'Kaikki tiedot ovat tallessa palvelimella.';
+    }
+    $('#synkronointitiedot').textContent = teksti +
+      ' Kirjauksia yhteensä ' + tila.kirjaukset.length + '.';
+  }
 
-    Sheets.ping(url, token)
-      .then(function (data) {
-        if (data.tokenTasmaa === false) {
-          tulos.textContent = '⚠ Yhteys toimii, mutta token ei täsmää ' +
-            '(annoit ' + data.tokenSaatu + ' merkkiä, palvelin odottaa ' +
-            data.tokenOdotettu + ').';
-          return;
-        }
-        tulos.textContent = '✓ Yhteys toimii.';
-      })
-      .catch(function (virhe) {
-        tulos.textContent = '⚠ ' + virhe.message;
+  /**
+   * CSV Suomen Exceliin: puolipiste-erotin, desimaalipilkku, UTF-8 BOM.
+   * Yksi rivi per sarja, vanhin ensin.
+   */
+  function vieCsv() {
+    if (!tila.kirjaukset.length) { ilmoita('Ei vietävää', 'virhe'); return; }
+
+    function kentta(arvo) {
+      const teksti = String(arvo === null || arvo === undefined ? '' : arvo);
+      return /[;"\n\r]/.test(teksti) ? '"' + teksti.replace(/"/g, '""') + '"' : teksti;
+    }
+
+    const rivit = [['Pvm', 'Aika', 'Liike', 'Sarja', 'Paino (kg)', 'Toistot', 'Muistiinpano']];
+    tila.kirjaukset.slice().reverse().forEach(function (kirjaus) {
+      kirjaus.sets.forEach(function (sarja) {
+        rivit.push([
+          muotoilePvm(kirjaus.date), kirjaus.time || '', kirjaus.exercise, sarja.set,
+          muotoiluLuku(sarja.weight), muotoiluLuku(sarja.reps), kirjaus.note || ''
+        ]);
       });
-  }
-
-  function tallennaAsetukset() {
-    Store.tallennaAsetukset($('#kentta-url').value, $('#kentta-token').value);
-    ilmoita('Asetukset tallennettu', 'onnistui');
-    synkronoi();
-  }
-
-  function tyhjennaPaikallinen() {
-    const varmistus = confirm(
-      'Tyhjennetäänkö kaikki tähän puhelimeen tallennettu data?\n\n' +
-      'Google Sheets -taulukon tiedot säilyvät. Lähettämättömät kirjaukset ' +
-      'katoavat lopullisesti.'
-    );
-    if (!varmistus) return;
-
-    Store.tyhjennaKaikki().then(function () {
-      tila.liikkeet = [];
-      tila.kirjaukset = [];
-      piirraKoti();
-      ilmoita('Paikallinen data tyhjennetty', 'onnistui');
-      naytaNakyma('koti');
-      paivitaTila('⚙ ei yhteyttä', 'virhe');
     });
+
+    const csv = '﻿' + rivit.map(function (rivi) {
+      return rivi.map(kentta).join(';');
+    }).join('\r\n') + '\r\n';
+
+    const linkki = document.createElement('a');
+    linkki.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    linkki.download = 'treenit-' + isoPvm(new Date()) + '.csv';
+    document.body.appendChild(linkki);
+    linkki.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(linkki.href);
+      linkki.remove();
+    }, 1000);
+  }
+
+  /**
+   * Sheets-version jäänteet tämän sovelluksen omista avaimista. Vanhaa
+   * dataa ei tuoda, joten paikallinen tietokanta ja asetukset poistetaan.
+   * Muiden sovellusten tietoihin ei kosketa (jaettu origin).
+   */
+  function siivoaVanhaTallennus() {
+    try {
+      localStorage.removeItem('treeni.url');
+      localStorage.removeItem('treeni.token');
+      if (window.indexedDB) indexedDB.deleteDatabase('treenitilastointi');
+    } catch (virhe) {
+      console.warn('Vanhan tallennuksen siivous epäonnistui', virhe);
+    }
   }
 
   // ═════════════════════════════════════════════════════════════════
@@ -971,10 +989,9 @@
           else avaaLiikevalinta();
           break;
         case 'uusi-liike': avaaUusiLiike(); break;
-        case 'testaa-yhteys': testaaYhteys(); break;
-        case 'tallenna-asetukset': tallennaAsetukset(); break;
-        case 'synkronoi': synkronoi(); break;
-        case 'tyhjenna': tyhjennaPaikallinen(); break;
+        case 'kirjaudu': kirjaudu(); break;
+        case 'kirjaudu-ulos': kirjauduUlos(); break;
+        case 'vie-csv': vieCsv(); break;
         case 'sama-paino': samaKaikkiin('paino'); break;
         case 'sama-toisto': samaKaikkiin('toisto'); break;
         case 'kopioi-painot': kopioiEdelliseltaRivit('paino'); break;
@@ -1011,10 +1028,11 @@
 
     $('#dialogi-uusi-liike').addEventListener('close', kasitteleUusiLiike);
 
-    window.addEventListener('online', function () { synkronoi(true); });
-
-    document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) synkronoi(true);
+    // Palvelin hylkäsi kirjoituksen (esim. säännöt) — muuten hiljainen
+    window.addEventListener('db-virhe', function (event) {
+      const virhe = event.detail || {};
+      console.error(virhe);
+      ilmoita('Tallennus palvelimelle epäonnistui: ' + (virhe.message || virhe.code), 'virhe');
     });
   }
 
@@ -1052,19 +1070,16 @@
   function kaynnista() {
     sido();
     asetaNykyhetki();
+    siivoaVanhaTallennus();
 
-    lataaPaikallinen()
+    Db.alusta()
       .then(function () {
-        if (!Store.onAsetettu()) {
-          paivitaTila('⚙ ei yhteyttä', 'virhe');
-          ilmoita('Määritä yhteys asetuksissa', 'virhe');
-          return;
-        }
-        return synkronoi(true);
+        Db.kunKirjautuminenMuuttuu(kunKirjautuminenMuuttuu);
       })
       .catch(function (virhe) {
         console.error(virhe);
-        ilmoita('Käynnistys epäonnistui: ' + virhe.message, 'virhe');
+        naytaKirjautuminen('Käynnistys epäonnistui: ' + virhe.message +
+          '. Tarvitaan verkkoyhteys ensimmäisellä käynnistyskerralla.');
       });
   }
 

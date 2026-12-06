@@ -1,5 +1,9 @@
 # Treenitilastointi — suunnitelma
 
+> **Huom:** tämä kuvaa alkuperäistä Google Sheets -versiota. Tallennus on
+> nyt Firebase Firestoressa: ks. [KAYTTOONOTTO.md](KAYTTOONOTTO.md). Syöttövirta
+> ja käyttöliittymä ovat ennallaan.
+
 PWA-sovellus treenitulosten kirjaamiseen Android-puhelimella. Data tallentuu
 käyttäjän omaan Google Sheets -taulukkoon. Sovellus ajetaan GitHub Pagesilta.
 

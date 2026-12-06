@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Sovellusta saavat käyttää vain nämä Google-tilit
+    function sallittu() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['ensimmainen@example.com', 'toinen@example.com'];
+    }
+
+    // Jokainen näkee ja muokkaa vain omia tietojaan: users/{oma uid}/...
+    match /users/{uid}/{kokoelma}/{dokumentti} {
+      allow read, write: if sallittu() && request.auth.uid == uid;
+    }
+
+    // Kaikki muu on kielletty
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

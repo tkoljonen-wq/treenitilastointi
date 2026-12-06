@@ -1,12 +1,13 @@
 # Treenitilastointi
 
-PWA treenitulosten kirjaamiseen Android-puhelimella. Data tallentuu omaan
-Google Sheets -taulukkoon. Ei omaa palvelinta, ei tilejä, ei seurantaa.
+PWA treenitulosten kirjaamiseen puhelimella (Android ja iPhone). Data on
+Firebase Firestoressa (europe-north1), ja kirjautuminen tehdään Google-tilillä.
+Sovellusta voi käyttää kaksi sallittua tiliä, ja kummallakin on omat tietonsa.
 
 **Sovellus: https://tkoljonen-wq.github.io/treenitilastointi/**
 
 - Suunnittelu ja tietomalli: [SUUNNITELMA.md](SUUNNITELMA.md)
-- Taustapalvelun käyttöönotto: [KAYTTOONOTTO.md](KAYTTOONOTTO.md)
+- Firebase-projekti ja käyttöoikeudet: [KAYTTOONOTTO.md](KAYTTOONOTTO.md)
 
 ---
 
@@ -33,46 +34,41 @@ Etusivun kirjauslistassa:
   toistoja, muistiinpanoa sekä kirjauksen omaa päivämäärää ja kellonaikaa.
 - **Roskakori 🗑** → poistaa kirjauksen varmistuksen jälkeen.
 
-Muokkaus säilyttää kirjauksen tunnisteen, joten taulukossa olevat rivit
-kirjoitetaan uusiksi samaan kohtaan — kaksoiskappaleita ei synny. Poisto
-poistaa rivit myös Google Sheetsistä.
+Muokkaus säilyttää kirjauksen tunnisteen, joten tietokannassa oleva
+kirjaus kirjoitetaan uusiksi eikä kaksoiskappaleita synny.
 
 Molemmat toimivat myös ilman verkkoa: muutos näkyy sovelluksessa heti ja
-siirtyy taulukkoon kun yhteys palaa.
+siirtyy tietokantaan kun yhteys palaa.
 
 ## Offline
 
-Kirjaukset tallentuvat aina ensin puhelimeen ja lähtevät Sheetsiin heti
-kun verkko on käytettävissä. Yläpalkin merkki kertoo tilan:
+Firestoren oma välimuisti tallentaa kirjaukset puhelimeen, ja ne lähtevät
+palvelimelle heti kun verkko on käytettävissä, myös jos sovellus suljetaan
+välillä. Yläpalkin merkki kertoo tilan:
 
 | Merkki | Tarkoitus |
 |--------|-----------|
-| `✓` | Kaikki synkronoitu |
+| `✓` | Kaikki tallessa palvelimella |
 | `⏳ n` | n kirjausta odottaa lähetystä |
-| `⚠` | Synkronointi epäonnistui, yritetään uudelleen |
-| `⚙` | Yhteyttä ei ole vielä määritetty |
+| `○ offline` | Ei yhteyttä, näytetään puhelimen välimuisti |
+| `⚠` | Tietojen haku epäonnistui |
 
-Jokaisella kirjauksella on oma tunniste. Palvelin kirjoittaa saman
-tunnisteen rivit uusiksi, joten uudelleenlähetys ei tuota
-kaksoiskappaleita, ja tuntemattoman tunnisteen poisto ohitetaan.
+Ensimmäinen käynnistys ja kirjautuminen vaativat verkon. Sen jälkeen
+sovellus käynnistyy myös ilman verkkoa.
+
+## Vienti
+
+Asetukset (⚙) → **Lataa CSV**: kaikki kirjaukset Exceliin, yksi rivi per
+sarja (puolipiste-erotin, desimaalipilkku).
 
 ## Asennus puhelimeen
 
-Avaa https://tkoljonen-wq.github.io/treenitilastointi/ Chromella
-Androidilla → valikko (⋮) → **Lisää aloitusnäyttöön**. Sovellus
-käynnistyy tämän jälkeen omana ikkunanaan ilman selaimen osoitepalkkia.
+- **Android:** avaa https://tkoljonen-wq.github.io/treenitilastointi/
+  Chromella → valikko (⋮) → **Lisää aloitusnäyttöön**.
+- **iPhone:** avaa osoite Safarilla → Jaa → **Lisää Koti-valikkoon**.
 
-Palvelinosoite ja token ovat [`config.js`](config.js)-tiedostossa, joten
-sovellus toimii heti eikä asetuksiin tarvitse koskea.
-
-## Yhteyden vaihtaminen toiseen taulukkoon
-
-Asetukset (⚙) → syötä Apps Script Web App -osoite ja token → **Testaa
-yhteys** → **Tallenna**.
-
-Näin annetut arvot tallentuvat vain kyseiseen puhelimeen ja ohittavat
-`config.js`-tiedoston arvot. Toinen käyttäjä voi siis ottaa oman
-taulukkonsa käyttöön koskematta koodiin.
+Kirjaudu Google-tilillä. Kirjautuminen säilyy, eikä sitä tarvitse toistaa.
+Uudelle käyttäjälle luodaan valmis liikelista ensimmäisellä kirjautumisella.
 
 ## Julkaisu
 
@@ -86,21 +82,16 @@ git push
 Kaikki polut ovat suhteellisia, joten sovellus toimii alihakemistossa
 `käyttäjä.github.io/repo/` sellaisenaan.
 
-> **Repo on julkinen ja token on koodissa.** Tämä oli tietoinen valinta
-> käytön helppouden vuoksi: kukaan ei joudu syöttämään mitään asetuksia.
-> Hinta on, että kuka tahansa `config.js`-tiedoston löytävä voi lukea,
-> muokata ja poistaa taulukon rivejä. Selaimessa ajettavaan sovellukseen
-> ei voi piilottaa salaisuutta, joten vaihtoehdot ovat token koodissa tai
-> token syötettynä puhelimessa.
->
-> Tokenin vaihto, jos linja muuttuu:
-> 1. Aja `arvoToken` Apps Script -editorissa
-> 2. Päivitä `API_TOKEN` [`apps-script/Code.gs`](apps-script/Code.gs) ja
->    julkaise uusi versio — vanha token lakkaa toimimasta heti
-> 3. Tyhjennä `API_TOKEN` [`config.js`](config.js), committaa ja pushaa
-> 4. Syötä uusi token puhelimessa asetuksista
->
-> Pelkkä tokenin poistaminen GitHubista ei riitä — arvo jää git-historiaan.
+Firebase-asetukset [`config.js`](config.js)-tiedostossa saavat olla
+julkisia: ne tunnistavat projektin mutta eivät anna pääsyä dataan. Pääsy
+ratkaistaan Firestoren säännöissä (`firestore.rules`, vain paikallisesti;
+pohja [`firestore.rules.example`](firestore.rules.example)).
+
+Sääntöjen julkaisu:
+
+```bash
+firebase deploy --only firestore:rules
+```
 
 ## Kehitys
 
@@ -108,7 +99,8 @@ Kaikki polut ovat suhteellisia, joten sovellus toimii alihakemistossa
 python -m http.server 8765
 ```
 
-Avaa `http://localhost:8765`. Service worker käyttää network first
+Avaa `http://localhost:8765` (Google-kirjautuminen toimii localhostissa
+ja osoitteessa 127.0.0.1). Service worker käyttää network first
 -strategiaa, joten muutokset näkyvät ilman välimuistin tyhjennystä.
 
 ## Tiedostot
@@ -117,11 +109,12 @@ Avaa `http://localhost:8765`. Service worker käyttää network first
 |----------|---------|
 | `index.html` | Näkymät |
 | `app.js` | Syöttövirta ja käyttöliittymälogiikka |
-| `store.js` | IndexedDB, asetukset, synkronointijono |
-| `sheets.js` | Apps Script -rajapinnan kutsut |
-| `config.js` | **Palvelinosoite ja oletusasetukset** |
+| `db.js` | Firestore ja Google-kirjautuminen |
+| `login.html` | Kirjautumisen varareitti asennetulle Android-sovellukselle |
+| `config.js` | **Firebase-asetukset ja oletusasetukset** |
 | `style.css` | Tyylit |
 | `sw.js` | Service worker, network first |
 | `manifest.json` | PWA-manifesti |
 | `icons/` | SVG-ikonit (192, 512, maskable) |
-| `apps-script/Code.gs` | Google Apps Script -taustapalvelu |
+| `firestore.rules.example` | Käyttöoikeuksien pohja; oikea `firestore.rules` vain paikallisesti |
+| `firebase.json`, `.firebaserc` | Firebase CLI:n asetukset |

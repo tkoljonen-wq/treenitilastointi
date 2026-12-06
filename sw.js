@@ -12,26 +12,37 @@
 // Origin tkoljonen-wq.github.io on jaettu muiden sovellusten kanssa:
 // poistetaan vain tämän sovelluksen omat vanhat välimuistit
 const CACHE_PREFIX = 'treenitilastointi-';
-const CACHE = CACHE_PREFIX + 'v2';
+const CACHE = CACHE_PREFIX + 'v3';
+
+// Firebase SDK välimuistiin, jotta sovellus käynnistyy myös ilman verkkoa.
+// Versio sama kuin db.js:ssä.
+const SDK = 'https://www.gstatic.com/firebasejs/13.1.0/';
 
 const TIEDOSTOT = [
   './',
   './index.html',
+  './login.html',
   './style.css',
   './config.js',
-  './store.js',
-  './sheets.js',
+  './db.js',
   './app.js',
   './manifest.json',
   './icons/icon-192.svg',
   './icons/icon-512.svg',
-  './icons/icon-maskable.svg'
+  './icons/icon-maskable.svg',
+  SDK + 'firebase-app.js',
+  SDK + 'firebase-auth.js',
+  SDK + 'firebase-firestore.js'
 ];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE)
-      .then(function (cache) { return cache.addAll(TIEDOSTOT); })
+      .then(function (cache) {
+        return cache.addAll(TIEDOSTOT.map(function (url) {
+          return new Request(url, { cache: 'reload' });
+        }));
+      })
       .then(function () { return self.skipWaiting(); })
   );
 });
@@ -48,20 +59,29 @@ self.addEventListener('activate', function (event) {
   );
 });
 
-self.addEventListener('fetch', function (event) {
-  const pyynto = event.request;
+/** Vain sovelluksen omat staattiset tiedostot ja Firebase SDK. */
+function kasitellaanko(pyynto) {
+  if (pyynto.method !== 'GET') return false;
 
-  if (pyynto.method !== 'GET') return;
+  const url = new URL(pyynto.url);
 
-  // Apps Script -kutsut eivät kuulu välimuistiin: vanha vastaus näyttäisi
-  // virheellisesti tuoreelta datalta.
-  if (pyynto.url.indexOf('script.google.com') !== -1 ||
-      pyynto.url.indexOf('googleusercontent.com') !== -1) {
-    return;
+  if (url.origin === self.location.origin) {
+    // Kyselyparametrit = rajapintakutsu; /__/ = Firebase Auth
+    if (url.search) return false;
+    if (url.pathname.indexOf('/__/') !== -1) return false;
+    return true;
   }
 
+  // Firestore, Auth ja Googlen kirjautuminen kulkevat aina suoraan verkkoon
+  return url.href.indexOf(SDK) === 0;
+}
+
+self.addEventListener('fetch', function (event) {
+  const pyynto = event.request;
+  if (!kasitellaanko(pyynto)) return;
+
   event.respondWith(
-    fetch(pyynto)
+    fetch(pyynto, { cache: 'no-cache' })
       .then(function (vastaus) {
         if (vastaus && vastaus.ok) {
           const kopio = vastaus.clone();
@@ -73,7 +93,7 @@ self.addEventListener('fetch', function (event) {
       })
       .catch(function () {
         return caches.match(pyynto).then(function (osuma) {
-          return osuma || caches.match('./index.html');
+          return osuma || (pyynto.mode === 'navigate' ? caches.match('./index.html') : Response.error());
         });
       })
   );

@@ -17,9 +17,28 @@
 <body>
 
 <!-- ═══════════════════════════════════════════════════════════════
+     KIRJAUTUMINEN
+     ═══════════════════════════════════════════════════════════════ -->
+<section id="nakyma-kirjautuminen" class="nakyma">
+  <header class="ylapalkki">
+    <h1>Treenitilastointi</h1>
+  </header>
+
+  <div class="sisalto">
+    <div class="kortti">
+      <h2>Kirjaudu sisään</h2>
+      <p class="ohje" id="kirjautumisohje">Kirjaudu Google-tilillä. Kirjautuminen säilyy,
+        joten tätä ei tarvitse tehdä salilla uudelleen.</p>
+      <button class="nappi ensisijainen" data-toiminto="kirjaudu">Kirjaudu Googlella</button>
+      <p class="ohje" id="kirjautumisvirhe" style="margin-top:12px"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
      KOTI
      ═══════════════════════════════════════════════════════════════ -->
-<section id="nakyma-koti" class="nakyma aktiivinen">
+<section id="nakyma-koti" class="nakyma">
   <header class="ylapalkki">
     <h1>Treenitilastointi</h1>
     <span id="synkronointitila" class="tila"></span>
@@ -148,43 +167,31 @@
 
   <div class="sisalto">
     <div class="kortti">
-      <h2>Yhteys taulukkoon</h2>
-      <p class="ohje">
-        Osoite ja token tallentuvat vain tähän puhelimeen. Näin voit ottaa
-        oman taulukkosi käyttöön ilman että sovelluksen koodiin kosketaan.
-      </p>
-      <div class="kentta">
-        <label for="kentta-url">Apps Script Web App -osoite</label>
-        <input type="text" id="kentta-url" placeholder="https://script.google.com/macros/s/…/exec"
-               autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-      <div class="kentta">
-        <label for="kentta-token">Token</label>
-        <input type="text" id="kentta-token" placeholder="Code.gs:n API_TOKEN"
-               autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-      <div class="apurivi">
-        <button class="nappi" data-toiminto="testaa-yhteys">Testaa yhteys</button>
-        <button class="nappi ensisijainen" data-toiminto="tallenna-asetukset">Tallenna</button>
-      </div>
-      <p class="ohje" id="yhteystulos" style="margin-top:12px"></p>
+      <h2>Tili</h2>
+      <p class="ohje" id="tilitiedot"></p>
+      <button class="nappi" data-toiminto="kirjaudu-ulos">Kirjaudu ulos</button>
     </div>
 
     <div class="kortti">
       <h2>Synkronointi</h2>
       <p class="ohje" id="synkronointitiedot"></p>
-      <button class="nappi" data-toiminto="synkronoi">Synkronoi nyt</button>
+    </div>
+
+    <div class="kortti">
+      <h2>Vienti</h2>
+      <p class="ohje">
+        Kaikki kirjaukset CSV-tiedostona Exceliin, yksi rivi per sarja.
+      </p>
+      <button class="nappi" data-toiminto="vie-csv">Lataa CSV</button>
     </div>
 
     <div class="kortti">
       <h2>Tietosuoja</h2>
       <p class="ohje">
-        Sovellus ei kerää mitään tietoja itselleen. Treenidata on vain omassa
-        Google Sheets -taulukossasi ja tämän puhelimen muistissa.
+        Treenidata on Firebase-tietokannassa (EU, Suomi) omalla tililläsi, ja
+        sen näet vain sinä. Puhelimeen jää välimuisti, jotta sovellus toimii
+        ilman verkkoa.
       </p>
-      <button class="nappi vaarallinen" data-toiminto="tyhjenna">
-        Tyhjennä paikallinen data
-      </button>
     </div>
   </div>
 </section>
@@ -220,13 +227,12 @@
 <div class="ilmoitus" id="ilmoitus" hidden role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="store.js"></script>
-<script src="sheets.js"></script>
+<script src="db.js"></script>
 <script src="app.js"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function (virhe) {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function (virhe) {
         console.warn('Service workerin rekisteröinti epäonnistui:', virhe);
       });
     });

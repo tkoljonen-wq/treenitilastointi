@@ -1,7 +1,7 @@
 {
   "name": "Treenitilastointi",
   "short_name": "Treenit",
-  "description": "Treenitulosten kirjaaminen Google Sheetsiin",
+  "description": "Treenitulosten kirjaaminen",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

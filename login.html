@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kirjaudu — Treenitilastointi</title>
+  <meta name="theme-color" content="#14161a">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!--
+  Varareitti asennetulle Android-sovellukselle, jos ponnahdusikkuna ei
+  aukea sovelluksen sisällä. Sivu avautuu Chromen Custom Tabiin, ja
+  kirjautuminen tallentuu samaan IndexedDB:hen, josta sovellus sen lukee.
+  Nimetyn appin nimen pitää olla sama kuin db.js:ssä.
+-->
+<section class="nakyma aktiivinen">
+  <div class="sisalto">
+    <div class="kortti">
+      <h2>Kirjaudu sisään</h2>
+      <p class="ohje">Kirjaudu Google-tilillä. Ikkuna sulkeutuu kirjautumisen jälkeen,
+        ja voit palata sovellukseen.</p>
+      <button class="nappi ensisijainen" id="kirjaudu">Kirjaudu Googlella</button>
+      <p class="ohje" id="tila" style="margin-top:12px"></p>
+    </div>
+  </div>
+</section>
+
+<script src="config.js"></script>
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
+  import { getAuth, signInWithPopup, GoogleAuthProvider } from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
+
+  const app = initializeApp(window.TREENI_CONFIG.FIREBASE, 'treenitilastointi');
+  const auth = getAuth(app);
+  const nappi = document.getElementById('kirjaudu');
+  const tila = document.getElementById('tila');
+
+  nappi.addEventListener('click', async () => {
+    nappi.disabled = true;
+    tila.textContent = 'Kirjaudutaan…';
+    try {
+      const tarjoaja = new GoogleAuthProvider();
+      tarjoaja.setCustomParameters({ prompt: 'select_account' });
+      await signInWithPopup(auth, tarjoaja);
+      tila.textContent = '✓ Kirjauduttu. Palaa sovellukseen.';
+      setTimeout(() => window.close(), 800);
+    } catch (virhe) {
+      nappi.disabled = false;
+      tila.textContent = '⚠ ' + (virhe.message || 'Kirjautuminen epäonnistui');
+    }
+  });
+</script>
+</body>
+</html>
