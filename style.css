@@ -25,8 +25,11 @@
 html, body {
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
 }
+
+/* Vetopäivitys pois koko sivulta. Tämä kuuluu juurielementille: bodyyn
+   asetettuna se esti vierityksen siirtymisen sivulle Androidilla. */
+html { overscroll-behavior-y: contain; }
 
 body {
   background: var(--tausta);
@@ -35,7 +38,9 @@ body {
   font-size: 16px;
   line-height: 1.45;
   -webkit-text-size-adjust: 100%;
-  overscroll-behavior-y: contain;
+  /* clip, ei hidden: hidden tekee bodysta oman vierityssäiliön, jolloin
+     sivu ei vieri */
+  overflow-x: clip;
 }
 
 /* Käyttäjän valitsemat arvot eivät saa kadota tekstivalintaan salilla */
