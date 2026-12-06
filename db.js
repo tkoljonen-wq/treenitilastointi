@@ -8,6 +8,10 @@
  * Rakenne. Jokaisella käyttäjällä on omat tietonsa, joita toinen ei näe:
  *   users/{uid}/entries/{id}     date, time, exercise, note, sets[], updatedAt
  *   users/{uid}/exercises/{id}   name, muscle, type, aliases, order, active
+ *   users/{uid}/programs/{id}    name, active, startDate, imported, program
+ *
+ * Ohjelmasta tehdyissä kirjauksissa on lisäksi program (ohjelman ID) ja
+ * session (harjoituksen tunnus). Ohjelman normalisoitu muoto: ohjelma.js.
  *
  * Sallitut tilit ovat vain Firestoren säännöissä (firestore.rules), eivät
  * tässä julkisessa koodissa. Muu tili saa lukiessaan permission-denied-
@@ -143,7 +147,7 @@ const Db = (function () {
 
   /**
    * Kuuntelee käyttäjän kirjauksia ja liikkeitä. cb saa aina koko tilan:
-   * { kirjaukset, liikkeet, odottaa, valimuistista }.
+   * { kirjaukset, liikkeet, ohjelmat, odottaa, valimuistista }.
    *   odottaa       — kirjoituksia, joita palvelin ei ole vielä vahvistanut
    *   valimuistista — tieto tulee puhelimen välimuistista (ei yhteyttä)
    */
@@ -151,9 +155,9 @@ const Db = (function () {
     lopetaKuuntelu();
 
     const tila = {
-      kirjaukset: [], liikkeet: [],
-      odottaaK: false, odottaaL: false,
-      valimuistiK: true, valimuistiL: true,
+      kirjaukset: [], liikkeet: [], ohjelmat: [],
+      odottaaK: false, odottaaL: false, odottaaO: false,
+      valimuistiK: true, valimuistiL: true, valimuistiO: true,
       alustettu: false
     };
 
@@ -161,8 +165,9 @@ const Db = (function () {
       cb({
         kirjaukset: tila.kirjaukset,
         liikkeet: tila.liikkeet,
-        odottaa: tila.odottaaK || tila.odottaaL,
-        valimuistista: tila.valimuistiK || tila.valimuistiL
+        ohjelmat: tila.ohjelmat,
+        odottaa: tila.odottaaK || tila.odottaaL || tila.odottaaO,
+        valimuistista: tila.valimuistiK || tila.valimuistiL || tila.valimuistiO
       });
     }
 
@@ -178,6 +183,8 @@ const Db = (function () {
           exercise: data.exercise,
           note: data.note || '',
           sets: data.sets || [],
+          program: data.program || null,
+          session: data.session || null,
           synced: !d.metadata.hasPendingWrites
         };
       }).sort(uusinEnsin);
@@ -202,6 +209,22 @@ const Db = (function () {
         .sort(function (a, b) { return (a.order || 9999) - (b.order || 9999); });
       tila.odottaaL = snap.metadata.hasPendingWrites;
       tila.valimuistiL = snap.metadata.fromCache;
+      laheta();
+    }, virheCb));
+
+    peruutukset.push(F.onSnapshot(kokoelma('programs'), asetukset, function (snap) {
+      tila.ohjelmat = snap.docs.map(function (d) {
+        const data = d.data();
+        return {
+          id: d.id,
+          name: data.name,
+          active: data.active === true,
+          startDate: data.startDate || null,
+          program: data.program
+        };
+      }).sort(function (a, b) { return a.name.localeCompare(b.name, 'fi'); });
+      tila.odottaaO = snap.metadata.hasPendingWrites;
+      tila.valimuistiO = snap.metadata.fromCache;
       laheta();
     }, virheCb));
   }
@@ -231,7 +254,7 @@ const Db = (function () {
   }
 
   function tallennaKirjaus(kirjaus) {
-    laukaise(F.setDoc(dokumentti('entries', kirjaus.id), {
+    const data = {
       date: kirjaus.date,
       time: kirjaus.time || '',
       exercise: kirjaus.exercise,
@@ -240,7 +263,12 @@ const Db = (function () {
         return { set: s.set, weight: s.weight === undefined ? null : s.weight, reps: s.reps };
       }),
       updatedAt: F.serverTimestamp()
-    }));
+    };
+    if (kirjaus.program && kirjaus.session) {
+      data.program = kirjaus.program;
+      data.session = kirjaus.session;
+    }
+    laukaise(F.setDoc(dokumentti('entries', kirjaus.id), data));
   }
 
   function poistaKirjaus(id) {
@@ -276,6 +304,50 @@ const Db = (function () {
     laukaise(era.commit());
   }
 
+  // ─── Ohjelmat ───────────────────────────────────────────────────────
+
+  /** Tallentaa uuden ohjelman (ei aktiivinen). Palauttaa ID:n heti. */
+  function lisaaOhjelma(ohjelma) {
+    const viite = F.doc(kokoelma('programs'));
+    laukaise(F.setDoc(viite, {
+      name: ohjelma.nimi,
+      active: false,
+      startDate: null,
+      imported: F.serverTimestamp(),
+      program: ohjelma
+    }));
+    return viite.id;
+  }
+
+  /** Muokattu ohjelma: aktiivisuus ja aloituspäivä säilyvät. */
+  function paivitaOhjelma(id, ohjelma) {
+    laukaise(F.updateDoc(dokumentti('programs', id), {
+      name: ohjelma.nimi,
+      program: ohjelma
+    }));
+  }
+
+  /**
+   * Aktivoi ohjelman ja poistaa muiden aktiivisuuden samassa erässä, jotta
+   * aktiivisia ei ole koskaan kahta. id = null lopettaa aktiivisen ohjelman.
+   */
+  function aktivoiOhjelma(id, aloitus, ohjelmat) {
+    const era = F.writeBatch(db);
+    ohjelmat.forEach(function (o) {
+      if (o.id === id) {
+        era.update(dokumentti('programs', o.id), { active: true, startDate: aloitus });
+      } else if (o.active) {
+        era.update(dokumentti('programs', o.id), { active: false });
+      }
+    });
+    laukaise(era.commit());
+  }
+
+  /** Kirjaukset säilyvät: niiden program-kenttä jää viittaamaan poistettuun. */
+  function poistaOhjelma(id) {
+    laukaise(F.deleteDoc(dokumentti('programs', id)));
+  }
+
   return {
     alusta: alusta,
     kunKirjautuminenMuuttuu: kunKirjautuminenMuuttuu,
@@ -284,6 +356,10 @@ const Db = (function () {
     kuuntele: kuuntele,
     tallennaKirjaus: tallennaKirjaus,
     poistaKirjaus: poistaKirjaus,
-    lisaaLiike: lisaaLiike
+    lisaaLiike: lisaaLiike,
+    lisaaOhjelma: lisaaOhjelma,
+    paivitaOhjelma: paivitaOhjelma,
+    aktivoiOhjelma: aktivoiOhjelma,
+    poistaOhjelma: poistaOhjelma
   };
 })();

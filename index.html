@@ -60,6 +60,8 @@
       </div>
     </div>
 
+    <div id="ohjelmakortti"></div>
+
     <div class="kortti">
       <h2 id="paivan-otsikko">Kirjatut liikkeet</h2>
       <div id="paivan-kirjaukset"></div>
@@ -76,7 +78,7 @@
      ═══════════════════════════════════════════════════════════════ -->
 <section id="nakyma-liikevalinta" class="nakyma">
   <header class="ylapalkki">
-    <button class="kuvakenappi" data-toiminto="koti" aria-label="Takaisin">←</button>
+    <button class="kuvakenappi" data-toiminto="takaisin-liikevalinnasta" aria-label="Takaisin">←</button>
     <h1>Valitse liike</h1>
   </header>
 
@@ -111,6 +113,9 @@
         <input type="time" id="muokkaus-aika" aria-label="Kellonaika">
       </div>
     </div>
+
+    <!-- Vain ohjelmasta kirjattaessa -->
+    <div id="tavoite-kortti"></div>
 
     <div id="edellinen-kortti"></div>
 
@@ -173,6 +178,12 @@
     </div>
 
     <div class="kortti">
+      <h2>Treeniohjelmat</h2>
+      <p class="ohje" id="ohjelmatiedot"></p>
+      <button class="nappi" data-toiminto="ohjelmat">Treeniohjelmat</button>
+    </div>
+
+    <div class="kortti">
       <h2>Synkronointi</h2>
       <p class="ohje" id="synkronointitiedot"></p>
     </div>
@@ -193,6 +204,134 @@
         ilman verkkoa.
       </p>
     </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     HARJOITUS — ohjelman harjoitus tarkistuslistana
+     ═══════════════════════════════════════════════════════════════ -->
+<section id="nakyma-harjoitus" class="nakyma">
+  <header class="ylapalkki">
+    <button class="kuvakenappi" data-toiminto="harjoitus-kotiin" aria-label="Takaisin">←</button>
+    <h1 id="harjoitus-otsikko">Harjoitus</h1>
+    <span class="tila" id="harjoitus-viikko"></span>
+  </header>
+
+  <div class="sisalto">
+    <div id="harjoitus-sisalto"></div>
+  </div>
+
+  <div class="alapalkki">
+    <div class="apurivi" style="margin-top:0">
+      <button class="nappi" data-toiminto="harjoitus-muu-liike">+ Muu liike</button>
+      <button class="nappi ensisijainen" data-toiminto="paata-harjoitus">Päätä harjoitus</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TREENIOHJELMAT — lista
+     ═══════════════════════════════════════════════════════════════ -->
+<section id="nakyma-ohjelmat" class="nakyma">
+  <header class="ylapalkki">
+    <button class="kuvakenappi" data-toiminto="asetukset" aria-label="Takaisin">←</button>
+    <h1>Treeniohjelmat</h1>
+  </header>
+
+  <div class="sisalto">
+    <div class="liikelista" id="ohjelmalista"></div>
+
+    <div class="kortti" style="margin-top:12px">
+      <h2>Uusi ohjelma tekoälyllä</h2>
+      <p class="ohje">
+        1. Kopioi kehote ja täytä lähtötiedot sen loppuun.<br>
+        2. Anna se tekoälylle (esim. Claude tai ChatGPT).<br>
+        3. Kopioi vastaus ja tuo se sovellukseen.
+      </p>
+      <p class="ohje">
+        Lähtötiedot menevät käyttämällesi tekoälypalvelulle. Tuotu ohjelma
+        tallentuu vain omiin tietoihisi.
+      </p>
+      <div class="apurivi">
+        <button class="nappi" data-toiminto="kopioi-kehote">Kopioi kehote</button>
+        <button class="nappi ensisijainen" data-toiminto="avaa-tuonti">Tuo ohjelma</button>
+      </div>
+    </div>
+
+    <button class="nappi" data-toiminto="uusi-ohjelma">+ Luo ohjelma itse</button>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TREENIOHJELMAT — tuonti
+     ═══════════════════════════════════════════════════════════════ -->
+<section id="nakyma-tuonti" class="nakyma">
+  <header class="ylapalkki">
+    <button class="kuvakenappi" data-toiminto="ohjelmat" aria-label="Takaisin">←</button>
+    <h1>Tuo ohjelma</h1>
+  </header>
+
+  <div class="sisalto">
+    <div class="kortti">
+      <h2>Liitä ohjelma</h2>
+      <textarea id="tuonti-teksti" rows="8" spellcheck="false" autocomplete="off"
+                autocapitalize="off" placeholder='{ "formaatti": "treeniohjelma/1", … }'></textarea>
+      <div class="apurivi">
+        <button class="nappi" data-toiminto="liita-leikepoydalta">Liitä</button>
+        <label class="nappi tiedostonappi">
+          Tiedosto
+          <input type="file" id="tuonti-tiedosto" accept=".json,.txt,application/json,text/plain" hidden>
+        </label>
+        <button class="nappi ensisijainen" data-toiminto="tarkista-tuonti">Tarkista</button>
+      </div>
+    </div>
+
+    <div id="tuonti-esikatselu"></div>
+  </div>
+
+  <div class="alapalkki" id="tuonti-alapalkki" hidden>
+    <button class="nappi ensisijainen" id="tuonti-nappi">Tuo ohjelma</button>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TREENIOHJELMAT — yhteenveto
+     ═══════════════════════════════════════════════════════════════ -->
+<section id="nakyma-ohjelma" class="nakyma">
+  <header class="ylapalkki">
+    <button class="kuvakenappi" data-toiminto="ohjelmat" aria-label="Takaisin">←</button>
+    <h1 id="ohjelma-otsikko">Ohjelma</h1>
+  </header>
+
+  <div class="sisalto">
+    <div id="ohjelma-sisalto"></div>
+
+    <div class="kortti">
+      <button class="nappi" data-toiminto="muokkaa-ohjelmaa" style="margin-bottom:10px">Muokkaa</button>
+      <div class="apurivi" style="margin-top:0">
+        <button class="nappi" id="ohjelma-aktivoi" data-toiminto="aktivoi-ohjelma">Aktivoi</button>
+        <button class="nappi" id="ohjelma-lopeta" data-toiminto="lopeta-ohjelma">Lopeta ohjelma</button>
+      </div>
+      <button class="nappi vaarallinen" data-toiminto="poista-ohjelma" style="margin-top:10px">
+        Poista ohjelma
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TREENIOHJELMAT — muokkaus
+     ═══════════════════════════════════════════════════════════════ -->
+<section id="nakyma-muokkaus" class="nakyma">
+  <header class="ylapalkki">
+    <button class="kuvakenappi" data-toiminto="peru-muokkaus" aria-label="Takaisin">←</button>
+    <h1 id="muokkaus-otsikko">Muokkaa ohjelmaa</h1>
+  </header>
+
+  <div class="sisalto" id="muokkaus-sisalto"></div>
+
+  <div class="alapalkki">
+    <button class="nappi ensisijainen" data-toiminto="tallenna-ohjelma">Tallenna ohjelma</button>
   </div>
 </section>
 
@@ -224,9 +363,26 @@
   </form>
 </dialog>
 
+<!-- Ohjelman aktivointi: aloituspäivä -->
+<dialog id="dialogi-aktivointi">
+  <h2>Aktivoi ohjelma</h2>
+  <form method="dialog">
+    <div class="kentta">
+      <label for="aktivointi-pvm">Aloituspäivä (viikko 1 alkaa tästä)</label>
+      <input type="date" id="aktivointi-pvm" required>
+    </div>
+    <p class="ohje">Aiempi aktiivinen ohjelma lopetetaan. Sen kirjaukset säilyvät.</p>
+    <div class="dialoginapit">
+      <button class="nappi" value="peruuta" formnovalidate>Peruuta</button>
+      <button class="nappi ensisijainen" value="ok">Aktivoi</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="ilmoitus" id="ilmoitus" hidden role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
+<script src="ohjelma.js"></script>
 <script src="db.js"></script>
 <script src="app.js"></script>
 <script>

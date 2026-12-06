@@ -12,7 +12,7 @@
 // Origin tkoljonen-wq.github.io on jaettu muiden sovellusten kanssa:
 // poistetaan vain tämän sovelluksen omat vanhat välimuistit
 const CACHE_PREFIX = 'treenitilastointi-';
-const CACHE = CACHE_PREFIX + 'v3';
+const CACHE = CACHE_PREFIX + 'v4';
 
 // Firebase SDK välimuistiin, jotta sovellus käynnistyy myös ilman verkkoa.
 // Versio sama kuin db.js:ssä.
@@ -24,6 +24,7 @@ const TIEDOSTOT = [
   './login.html',
   './style.css',
   './config.js',
+  './ohjelma.js',
   './db.js',
   './app.js',
   './manifest.json',

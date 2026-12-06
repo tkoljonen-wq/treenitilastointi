@@ -459,3 +459,198 @@ dialog h2 { margin: 0 0 14px; font-size: 18px; }
   font-size: 14px;
   color: var(--teksti-himmea);
 }
+
+/* ─── Treeniohjelmat ──────────────────────────────────────────────── */
+
+.nappi[hidden], .alapalkki[hidden] { display: none; }
+
+textarea {
+  width: 100%;
+  min-height: 140px;
+  padding: 12px 14px;
+  border-radius: var(--pyoristys);
+  border: 1px solid var(--reuna);
+  background: var(--pinta-korkea);
+  color: var(--teksti);
+  font: 13px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  resize: vertical;
+}
+
+textarea:focus {
+  outline: 2px solid var(--korostus);
+  outline-offset: -1px;
+}
+
+/* Tiedostovalitsin napin näköisenä; label perii .nappi-tyylin */
+.tiedostonappi {
+  margin: 0;
+  color: var(--teksti);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.lisatieto.korostus { color: var(--korostus); font-weight: 600; }
+
+.virhekortti { border-color: var(--virhe); }
+.varoituskortti { border-color: var(--varoitus); }
+
+.viestilista {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.viestilista li { margin-bottom: 6px; }
+
+.ohjelmanimi {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.sovitusrivi {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--reuna);
+}
+
+.sovitusrivi:last-child { border-bottom: none; }
+.sovitusrivi .nimi { flex: 1; min-width: 0; font-weight: 500; }
+.sovitusrivi select { margin-top: 8px; }
+
+.merkki {
+  flex: 0 0 22px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.merkki.valmis { color: var(--onnistui); }
+.merkki.odottaa { color: var(--varoitus); }
+
+.tavoiterivi {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--reuna);
+}
+
+.tavoiterivi:last-child { border-bottom: none; }
+
+.tavoite-otsikko {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.tavoite-otsikko .lisatieto {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--teksti-himmea);
+}
+
+.tavoite {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tulkinta {
+  font-size: 13px;
+  color: var(--teksti-himmea);
+  margin-top: 2px;
+}
+
+/* ─── Ohjelman muokkaus ───────────────────────────────────────────── */
+
+textarea.lyhyt { min-height: 72px; font: inherit; }
+
+.muokkausotsikko {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.muokkausotsikko h2 { margin: 0; }
+.muokkausotsikko .nimi { font-weight: 600; font-size: 16px; }
+
+.pikkunapit { display: flex; gap: 6px; flex: 0 0 auto; }
+
+.pikkunappi {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--pinta-korkea);
+  border: 1px solid var(--reuna);
+  font-size: 16px;
+}
+
+.pikkunappi.vaarallinen { color: var(--virhe); }
+.pikkunappi:active { background: var(--korostus-tumma); }
+
+.liikemuokkaus {
+  margin: 0 0 14px;
+  padding: 12px;
+  border-radius: var(--pyoristys);
+  background: var(--tausta);
+  border: 1px solid var(--reuna);
+}
+
+.sarjamuokkaus {
+  display: grid;
+  grid-template-columns: 28px 1fr 1fr 40px;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.sarjamuokkaus.otsakkeet {
+  font-size: 12px;
+  color: var(--teksti-himmea);
+  margin-top: 0;
+}
+
+.sarjamuokkaus .numero {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--teksti-himmea);
+  text-align: center;
+}
+
+.sarjamuokkaus input {
+  min-height: 44px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.sarjatulkinta { padding-left: 34px; }
+.sarjatulkinta:empty { display: none; }
+.tulkinta.varoitus { color: var(--varoitus); }
+
+.nappi.pieni {
+  min-height: 40px;
+  padding: 6px 12px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.liikelisat {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.liikelisat .kentta { margin-bottom: 0; }
+.liikelisays { margin-top: 4px; }
+
+/* ─── Harjoitus ohjelmasta ────────────────────────────────────────── */
+
+.harjoitusrivi { align-items: flex-start; }
+.harjoitusrivi .merkki { font-size: 18px; line-height: 1.4; color: var(--teksti-himmea); }
+.harjoitusrivi .merkki.valmis { color: var(--onnistui); }
+.harjoitusrivi.tehty { border-color: #2f5a3d; }
+.harjoitusrivi .tulkinta.kirjattu { color: var(--onnistui); }
+
+.tavoitekortti { border-color: var(--korostus); }

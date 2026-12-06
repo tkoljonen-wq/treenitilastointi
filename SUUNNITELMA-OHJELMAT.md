@@ -5,8 +5,16 @@ Ohjelma teetetään tekoälyllä määrämuodossa, tuodaan sovellukseen ja sen
 jälkeen sovellus tietää joka kerta, mikä harjoitus on seuraavana ja millä
 painoilla ja toistoilla.
 
-Täydentää [SUUNNITELMA.md](SUUNNITELMA.md):ää — perusarkkitehtuuri, tietomalli
-ja synkronointi säilyvät sellaisenaan.
+Täydentää [SUUNNITELMA.md](SUUNNITELMA.md):ää. Tallennus on Firestoressa
+(ks. [KAYTTOONOTTO.md](KAYTTOONOTTO.md)).
+
+**Ensimmäisen version rajaus (päätetty 6.12.2026):**
+
+- Vaiheet 1–8. Prosenttipainot (`75 %`) ja RPE näytetään tekstinä,
+  laskenta tulee vaiheessa 9.
+- Vain **kiertorytmi**. `rytmi = "viikko"` ja `paiva` ohitetaan varoituksella.
+- **Ei jaksotusta**: `viikot`-rajaus ohitetaan varoituksella.
+- Ohjelmaa voi **muokata sovelluksessa** (luku 7.5).
 
 ---
 
@@ -49,13 +57,13 @@ vain siihen, mitä liikkeitä ehdotetaan ja millä arvoilla kentät esitäytetä
 | `kuvaus` | ei | teksti ≤ 500 | |
 | `laatija` | ei | teksti ≤ 80 | Esim. malli ja päivä |
 | `kesto_viikkoja` | ei | 1–52 | Puuttuessa ohjelma jatkuu toistaen |
-| `rytmi` | ei | `"kierto"` \| `"viikko"` | Oletus `"kierto"` |
+| `rytmi` | ei | `"kierto"` | Ainoa tuettu arvo ensimmäisessä versiossa |
 | `progressio` | ei | teksti ≤ 500 | **Näytetään ohjeena, sovellus ei tulkitse.** Vapaa teksti pysyy vapaana tekstinä |
 | `harjoitukset` | kyllä | 1–20 kpl | |
 
 `rytmi = "kierto"`: harjoitukset tehdään järjestyksessä A → B → C → A,
-riippumatta viikonpäivästä. `rytmi = "viikko"`: jokaisella harjoituksella on
-`paiva`, ja seuraava harjoitus valitaan kalenterin mukaan.
+riippumatta viikonpäivästä. Viikkorytmi (`paiva`) ja jaksotus (`viikot`)
+ovat myöhempää versiota varten; ensimmäinen versio ohittaa ne varoituksella.
 
 ### 2.2 Harjoitus
 
@@ -121,9 +129,9 @@ vastaa nykyistä tapaa kirjata nousevat sarjat `10-12,5-15-17,5`:
 
 | Kenttä | Pakollinen | Arvo | Selite |
 |--------|-----------|------|--------|
-| `liike` | kyllä | teksti ≤ 80 | Sovitetaan `Liikkeet`-välilehteen, ks. luku 4 |
+| `liike` | kyllä | teksti ≤ 80 | Sovitetaan käyttäjän liikelistaan, ks. luku 4 |
 | `aliakset` | ei | lista tekstejä | Parantaa nimen sovitusta |
-| `tyyppi` | ei | `paino` \| `kehonpaino` | Oletus tulee `Liikkeet`-välilehdeltä |
+| `tyyppi` | ei | `paino` \| `kehonpaino` | Oletus tulee liikelistasta |
 | `sarjoja` | ehdollinen | 1–30 | Pakollinen jos `sarjat` puuttuu |
 | `toistot` | ehdollinen | teksti | Pakollinen jos `sarjat` puuttuu |
 | `paino` | ei | teksti | Ks. 2.4. Puuttuessa käytetään edellistä kertaa |
@@ -146,7 +154,7 @@ väärinluku ei jää huomaamatta.
 | `"60"`, `"60 kg"`, `"12,5"` | Absoluuttinen paino kiloina. Piste ja pilkku molemmat kelpaavat |
 | `"75 %"` | Prosenttia arvioidusta 1RM:stä. Arvio lasketaan historiasta (Epley); ilman historiaa kenttä jää tyhjäksi ja perustelu näkyy vihjeenä |
 | `"RPE 8"` | Tuntemustavoite. Kenttä esitäytetään edellisen kerran painolla, tavoite näkyy tekstinä |
-| `"kehonpaino"` | Painovaihe ohitetaan kokonaan, kuten `Liikkeet`-tyypillä `kehonpaino` |
+| `"kehonpaino"` | Painovaihe ohitetaan kokonaan, kuten liikkeen tyypillä `kehonpaino` |
 | `"ed+2,5"`, `"ed-5"` | Edellisen kerran paino ± muutos |
 | puuttuu | Edellisen kerran paino |
 
@@ -259,7 +267,7 @@ epäonnistunut generointi jumita puhelinta.
 Sovitus järjestyksessä, ensimmäinen osuma voittaa:
 
 1. Nimi täsmälleen sama (isot/pienet kirjaimet ohittaen)
-2. Nimi osuu `Liikkeet`-välilehden `Aliakset`-sarakkeeseen
+2. Nimi osuu liikkeen aliaksiin
 3. Ohjelman `aliakset` osuu liikkeen nimeen tai aliakseen
 4. Normalisoitu vertailu: pienet kirjaimet, välimerkit ja välilyönnit pois
 5. Ei osumaa → käyttäjä valitsee esikatselussa: **olemassa oleva liike
@@ -269,8 +277,7 @@ Kohta 5 on tuonnin arvokkain osa. Automaattinen sumea haku jätetään pois
 tarkoituksella: väärin arvattu liike sotkisi historian hiljaisesti, kun
 taas yksi napautus esikatselussa ei ole kohtuuton hinta.
 
-Uudet liikkeet luodaan `addExercise`-kutsulla samalla logiikalla kuin
-nykyinen `+ Uusi liike`, tyyppi ohjelman `tyyppi`-kentästä (oletus `paino`).
+Uudet liikkeet luodaan samalla logiikalla kuin nykyinen `+ Uusi liike`, tyyppi ohjelman `tyyppi`-kentästä (oletus `paino`).
 
 ### 4.3 Tuotu ohjelma on epäluotettavaa dataa
 
@@ -304,6 +311,14 @@ tulee Firestoren välimuistista kuten kirjauksillakin.
 }
 ```
 
+`program` on **normalisoitu**: jokaisella liikkeellä on aina `sarjat`-lista
+(`[{paino, toistot}]`), vaikka tuotu ohjelma käyttäisi tiivistä muotoa, ja
+`liike` on sovitettu käyttäjän liikelistan nimeen. Näin näkymät ja muokkaus
+käsittelevät vain yhtä muotoa.
+
+Kirjauksiin tulee kaksi kenttää: `program` (ohjelman ID) ja `session`
+(harjoituksen `tunnus`). Vapaassa kirjauksessa ne puuttuvat.
+
 `program` säilytetään kokonaisena objektina, jotta myöhempi versio voi lukea
 kenttiä, joita nykyinen ei vielä käytä. Aktiivisen ohjelman vaihto tehdään
 yhdellä `writeBatch`-erällä, jotta kaksi ohjelmaa ei ole koskaan aktiivisena.
@@ -331,8 +346,7 @@ ole vielä kirjattu. Silloin sovellus tarjoaa jatkamista, ei seuraavaa
 harjoitusta.
 
 Näin ei ole erillistä tilaa, joka voisi mennä epätahtiin: puhelimen
-tyhjennys, toinen laite tai käsin taulukkoon lisätty rivi eivät riko
-laskentaa. Hinta on, että ohjelman ulkopuolella tehty ylimääräinen
+vaihto tai toinen laite eivät riko laskentaa. Hinta on, että ohjelman ulkopuolella tehty ylimääräinen
 harjoitus ei siirrä kohtaa — mikä on oikea käyttäytyminen.
 
 ---
@@ -414,6 +428,25 @@ Aktivointi asettaa muiden `active`-arvon epätodeksi. Poisto ei koske
 kirjauksia: `program`-kenttä jää lokiin viittaamaan poistettuun ohjelmaan,
 mikä on harmitonta ja pitää historian ehjänä.
 
+### 7.5 Ohjelman muokkaus
+
+Ohjelman yhteenvedossa on **Muokkaa**. Muokkaus käsittelee normalisoitua
+muotoa (luku 5.1), joten tiivis ja sarjakohtainen muoto näyttävät samalta.
+
+- Ohjelma: nimi, kuvaus, progressio
+- Harjoitukset: lisää, poista, nimeä, siirrä ylös/alas (kiertojärjestys)
+- Harjoituksen liikkeet: lisää (liikevalinnasta), poista, siirrä ylös/alas
+- Liike: sarjarivit (paino- ja toistomerkintä tekstinä, `+ sarja` / `− sarja`),
+  lepo ja ohje
+
+Painomerkinnän tulkinta näkyy kentän alla heti (`ed+2,5` → "edellinen + 2,5 kg"),
+samoin kuin tuonnin esikatselussa. Tallennus kirjoittaa koko dokumentin
+uusiksi. Tunnuksen muutos katkaisee kierron jatkuvuuden (vanhat kirjaukset
+viittaavat vanhaan tunnukseen), joten tunnusta ei voi muuttaa: uusi harjoitus
+saa uuden tunnuksen.
+
+Muokkaus mahdollistaa myös **tyhjän ohjelman luonnin** ilman tekoälyä.
+
 ---
 
 ## 8. Tietosuoja
@@ -442,8 +475,9 @@ kirjoitetut tiedot eivät.
 | 1 | Muoto ja dokumentaatio | `OHJELMAFORMAATTI.md`: spesifikaatio, esimerkki, valmis kehote |
 | 2 | Jäsennin ja validointi | `ohjelma.js`: `jasenna()`, `validoi()`, painomerkintöjen tulkinta, kokorajat. Puhdas logiikka, ei DOM-riippuvuutta |
 | 3 | Tallennus | `db.js`: `programs`-kokoelman kuuntelu, tallennus, aktivointi ja poisto; kirjauksiin kentät `program` ja `session` |
-| 5 | Tuontinäkymä | Liitä/tiedosto → esikatselu → liikkeiden sovitus → tuonti |
-| 6 | Ohjelmien hallinta | Lista, aktivointi aloituspäivällä, poisto, kehotteen kopiointi |
+| 4 | Tuontinäkymä | Liitä/tiedosto → esikatselu → liikkeiden sovitus → tuonti |
+| 5 | Ohjelmien hallinta | Lista, aktivointi aloituspäivällä, poisto, kehotteen kopiointi |
+| 6 | Muokkaus | Luku 7.5 |
 | 7 | Kohdan päättely | Luku 6 omana funktiona, yksikkötestattavissa ilman käyttöliittymää |
 | 8 | Koti ja harjoitusnäkymä | Ohjelmakortti, tarkistuslista, `program`/`session` kirjauksiin |
 | 9 | Esitäyttö ohjelmasta | Tavoitekortti syöttönäkymään, esitäytön etusija, %1RM-arvio historiasta |
@@ -465,7 +499,8 @@ ilman näkymiä.
 - **Kaksi liikemuotoa** (`sarjoja`+`toistot` tai `sarjat`-lista) — nousevat
   sarjat ovat nykyisen kirjaustavan ydin, eikä niitä voi pakottaa tiiviiseen
   muotoon
-- **`viikot`-lista** jaksotusmekanismina, ei sisäkkäisiä jaksoja
+- **`viikot`-lista** jaksotusmekanismina, ei sisäkkäisiä jaksoja (myöhempi versio)
+- Ensimmäisessä versiossa **vain kierto**, ohjelmaa voi muokata sovelluksessa
 - **Ohjelman kohta päätellään lokista**, erillistä laskuria ei ole
 - **Ei automaattista sumeaa liikkeiden sovitusta** — käyttäjä valitsee
   tunnistamattomat itse. Hiljaa väärin arvattu liike olisi pahempi virhe

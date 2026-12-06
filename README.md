@@ -40,6 +40,23 @@ kirjaus kirjoitetaan uusiksi eikä kaksoiskappaleita synny.
 Molemmat toimivat myös ilman verkkoa: muutos näkyy sovelluksessa heti ja
 siirtyy tietokantaan kun yhteys palaa.
 
+## Treeniohjelmat
+
+Asetukset (⚙) → **Treeniohjelmat**:
+
+- **Kopioi kehote** → anna tekoälylle lähtötietojen kanssa → **Tuo ohjelma**
+  (liitä vastaus). Muoto: [OHJELMAFORMAATTI.md](OHJELMAFORMAATTI.md)
+- tai **Luo ohjelma itse**; ohjelmaa voi muokata myöhemmin
+- **Aktivoi** aloituspäivällä
+
+Aktiivinen ohjelma näkyy etusivulla: seuraava harjoitus kierrossa
+(A → B → A …) päätellään kirjauksista. **Aloita harjoitus** avaa liikkeet
+tarkistuslistana; liikkeen kentät esitäytetään ohjelman tavoitteesta ja
+edellisestä kerrasta (esim. `ed+2,5`). Kirjataan aina toteutunut.
+`%1RM`- ja RPE-tavoitteet näkyvät toistaiseksi tekstinä.
+
+Logiikan testit: `node --test testit/ohjelma.test.js`
+
 ## Offline
 
 Firestoren oma välimuisti tallentaa kirjaukset puhelimeen, ja ne lähtevät
@@ -110,6 +127,8 @@ ja osoitteessa 127.0.0.1). Service worker käyttää network first
 | `index.html` | Näkymät |
 | `app.js` | Syöttövirta ja käyttöliittymälogiikka |
 | `db.js` | Firestore ja Google-kirjautuminen |
+| `ohjelma.js` | Treeniohjelmien logiikka (jäsennys, kierto, esitäyttö) |
+| `testit/` | `ohjelma.js`:n yksikkötestit |
 | `login.html` | Kirjautumisen varareitti asennetulle Android-sovellukselle |
 | `config.js` | **Firebase-asetukset ja oletusasetukset** |
 | `style.css` | Tyylit |
