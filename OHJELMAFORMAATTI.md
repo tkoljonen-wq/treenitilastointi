@@ -90,7 +90,7 @@ Kaksi muotoa. **Tiivis**, kun kaikki sarjat ovat samanlaisia: `sarjoja` +
 |----------|-----------|
 | `"60"`, `"60 kg"`, `"12,5"` | paino kiloina |
 | `"ed+2,5"`, `"ed-5"` | edellisen kerran paino ± kiloa |
-| `"75 %"` | prosenttia yhden toiston maksimista (näytetään toistaiseksi tekstinä) |
+| `"75 %"` | prosenttia yhden toiston maksimista; sovellus arvioi maksimin historiastasi |
 | `"RPE 8"` | koettu rasitus 1–10 (näytetään tekstinä) |
 | `"kehonpaino"` | ei lisäpainoa |
 | puuttuu | edellisen kerran paino |

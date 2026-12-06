@@ -167,3 +167,29 @@ test('tavoitteen kuvaus, tunnus ja kehote', () => {
   assert.deepEqual(Ohjelma.tarkistaMuokattu(ohjelma), []);
   assert.ok(Ohjelma.tarkistaMuokattu(Ohjelma.tyhjaOhjelma()).length);
 });
+
+test('1RM-arvio ja prosenttipainot', () => {
+  const k = (date, sets) => ({ date, time: '10:00', exercise: 'Pystypunnerrus', sets });
+  const historia = [
+    k('2026-12-01', [{ weight: 40, reps: 8 }, { weight: 45, reps: 5 }]),   // 50,67 ja 52,5
+    k('2026-11-20', [{ weight: 30, reps: 20 }]),                            // yli 12 → ohitetaan
+    { date: '2026-12-02', exercise: 'Kyykky', sets: [{ weight: 100, reps: 5 }] }
+  ];
+  const a = Ohjelma.arvio1RM(historia, 'Pystypunnerrus');
+  assert.equal(Math.round(a.arvo * 10) / 10, 52.5);
+  assert.equal(a.paino, 45);
+  assert.equal(Ohjelma.arvio1RM(historia, 'Maastaveto'), null);
+  assert.equal(Ohjelma.arvio1RM([k('2026-12-01', [{ weight: 60, reps: 1 }])], 'Pystypunnerrus').arvo, 60);
+
+  assert.equal(Ohjelma.prosenttiPaino(75, a, 2.5), 40);     // 39,4 → 40
+  assert.equal(Ohjelma.prosenttiPaino(75, a, 1), 39);
+  assert.equal(Ohjelma.prosenttiPaino(75, null, 2.5), null);
+
+  const tavoite = { sarjat: [{ paino: '75 %', toistot: '8' }, { paino: '80 %', toistot: '6' }] };
+  const e = Ohjelma.ehdotus(tavoite, { sets: [{ weight: 35, reps: 8 }] }, false, a, 2.5);
+  assert.deepEqual(e.painot, [40, 42.5]);
+  // Ilman arviota: edellisen kerran paino
+  assert.deepEqual(Ohjelma.ehdotus(tavoite, { sets: [{ weight: 35, reps: 8 }] }, false, null).painot, [35, 35]);
+
+  assert.equal(Ohjelma.kuvaaPaino('RPE 8'), 'RPE 8 (n. 2 toistoa varastoon)');
+});

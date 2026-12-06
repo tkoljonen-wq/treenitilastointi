@@ -53,7 +53,9 @@ Aktiivinen ohjelma näkyy etusivulla: seuraava harjoitus kierrossa
 (A → B → A …) päätellään kirjauksista. **Aloita harjoitus** avaa liikkeet
 tarkistuslistana; liikkeen kentät esitäytetään ohjelman tavoitteesta ja
 edellisestä kerrasta (esim. `ed+2,5`). Kirjataan aina toteutunut.
-`%1RM`- ja RPE-tavoitteet näkyvät toistaiseksi tekstinä.
+`75 %` lasketaan kiloiksi 1RM-arviosta (Epley, paras viidestä viimeisimmästä
+kerrasta, sarjat enintään 12 toistoa; pyöristys `PROSENTTI_PYORISTYS`). RPE näkyy
+tekstinä, ja paino esitäytetään edellisestä kerrasta.
 
 Logiikan testit: `node --test testit/ohjelma.test.js`
 

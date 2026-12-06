@@ -28,6 +28,9 @@ window.TREENI_CONFIG = {
   /** Painonapin askel kilogrammoina. */
   PAINO_ASKEL: 0.5,
 
+  /** Ohjelman prosenttipainon (75 % 1RM:stä) pyöristys kiloina. */
+  PROSENTTI_PYORISTYS: 2.5,
+
   /** Sarjamäärän pikavalinnat syöttönäkymässä. */
   SARJA_PIKAVALINNAT: [1, 2, 3, 4, 5, 6],
 

@@ -13,6 +13,7 @@
   const PAINO_ASKEL = CFG.PAINO_ASKEL || 0.5;
   const SARJA_PIKAVALINNAT = CFG.SARJA_PIKAVALINNAT || [1, 2, 3, 4, 5, 6];
   const HISTORIA_NAYTETAAN = CFG.HISTORIA_NAYTETAAN || 3;
+  const PROSENTTI_PYORISTYS = CFG.PROSENTTI_PYORISTYS || 2.5;
 
   const tila = {
     pvm: null,           // '2026-07-26'
@@ -1263,6 +1264,38 @@
     return kortti;
   }
 
+  /**
+   * Prosenttimerkinnän tulkinta 1RM-arviolla: '75 % 1RM:stä ≈ 40 kg'.
+   * Ilman historiaa kerrotaan, ettei arviota ole.
+   */
+  function kuvaaProsentti(merkinta, liikeNimi, pitka) {
+    const p = Ohjelma.tulkitsePaino(merkinta);
+    const arvio = Ohjelma.arvio1RM(tila.kirjaukset, liikeNimi);
+    if (!arvio) {
+      return merkinta + ' 1RM:stä: ei historiaa arvioon' + (pitka ? ', valitse paino itse' : '');
+    }
+    let teksti = merkinta + ' ≈ ' + muotoiluLuku(Ohjelma.prosenttiPaino(p.arvo, arvio, PROSENTTI_PYORISTYS)) + ' kg';
+    if (pitka) {
+      teksti += ' (1RM-arvio ' + muotoiluLuku(Math.round(arvio.arvo * 10) / 10) + ' kg: ' +
+        muotoiluLuku(arvio.paino) + ' kg × ' + arvio.toistot + ', ' + muotoilePvm(arvio.date) + ')';
+    }
+    return teksti;
+  }
+
+  /** Tavoitteen painomerkintöjen tulkinnat, joita ei näe merkinnästä suoraan. */
+  function painotulkinnat(tavoite, pitka) {
+    const merkinnat = {};
+    tavoite.sarjat.forEach(function (s) { if (s.paino) merkinnat[s.paino] = true; });
+    const tulos = [];
+    Object.keys(merkinnat).forEach(function (m) {
+      const laji = Ohjelma.tulkitsePaino(m).laji;
+      if (laji === 'pros') tulos.push(kuvaaProsentti(m, tavoite.liike, pitka));
+      else if (laji === 'rpe') tulos.push(Ohjelma.kuvaaPaino(m));
+      else if (laji === 'ed' || laji === 'tuntematon') tulos.push(m + ' = ' + Ohjelma.kuvaaPaino(m));
+    });
+    return tulos;
+  }
+
   /** Harjoitukset kortteina: tuonnin esikatselu ja ohjelman yhteenveto. */
   function piirraHarjoitukset(sailio, ohjelma, korostaTunnus) {
     ohjelma.harjoitukset.forEach(function (h) {
@@ -1280,12 +1313,7 @@
         rivi.appendChild(el('div', 'tavoite', Ohjelma.kuvaaTavoite(l)));
 
         // Painomerkintöjen tulkinta näkyviin, jottei väärinluku jää huomaamatta
-        const merkinnat = {};
-        l.sarjat.forEach(function (s) { if (s.paino) merkinnat[s.paino] = true; });
-        const tulkinnat = Object.keys(merkinnat).filter(function (m) {
-          const laji = Ohjelma.tulkitsePaino(m).laji;
-          return laji === 'ed' || laji === 'pros' || laji === 'tuntematon';
-        }).map(function (m) { return m + ' = ' + Ohjelma.kuvaaPaino(m); });
+        const tulkinnat = painotulkinnat(l, false);
         if (tulkinnat.length) rivi.appendChild(el('div', 'tulkinta', tulkinnat.join(' · ')));
 
         if (l.ohje) rivi.appendChild(el('div', 'tulkinta', l.ohje));
@@ -1861,6 +1889,10 @@
     if (tavoite) {
       const edellinen = etsiEdelliset(nimi)[0];
       let rivi = Ohjelma.kuvaaTavoite(tavoite);
+      const prosentit = painotulkinnat(tavoite, false).filter(function (x) { return x.indexOf('≈') !== -1; });
+      if (prosentit.length) {
+        rivi += ' (' + prosentit.map(function (x) { return x.replace(/^.*≈/, '≈'); }).join(', ') + ')';
+      }
       if (!kirjaus && edellinen) rivi += ' · ed. ' + kuvaaSarjat(edellinen);
       tiedot.appendChild(el('div', 'tulkinta', rivi));
     } else {
@@ -1930,14 +1962,8 @@
 
     kortti.appendChild(el('div', 'ohjelmanimi', Ohjelma.kuvaaTavoite(t)));
 
-    const merkinnat = {};
-    t.sarjat.forEach(function (s) { if (s.paino) merkinnat[s.paino] = true; });
-    Object.keys(merkinnat).forEach(function (m) {
-      const laji = Ohjelma.tulkitsePaino(m).laji;
-      if (laji === 'ed') kortti.appendChild(el('div', 'tulkinta', m + ' = ' + Ohjelma.kuvaaPaino(m)));
-      if (laji === 'pros' || laji === 'rpe') {
-        kortti.appendChild(el('div', 'tulkinta', m + ': valitse paino itse (esitäytetty edellisen kerran painolla)'));
-      }
+    painotulkinnat(t, true).forEach(function (rivi) {
+      kortti.appendChild(el('div', 'tulkinta', rivi));
     });
     if (t.ohje) kortti.appendChild(el('div', 'tulkinta', t.ohje));
 
@@ -1952,7 +1978,9 @@
     const k = tila.ohjelmaKonteksti;
     if (!k || !k.tavoite) return;
 
-    const e = Ohjelma.ehdotus(k.tavoite, tila.edelliset[0] || null, onKehonpaino());
+    const arvio = Ohjelma.arvio1RM(tila.kirjaukset, tila.valittu.name);
+    const e = Ohjelma.ehdotus(k.tavoite, tila.edelliset[0] || null, onKehonpaino(),
+      arvio, PROSENTTI_PYORISTYS);
     tila.painot = e.painot.slice();
     tila.toistot = e.toistot.slice();
     valitseSarjamaara(e.sarjoja);

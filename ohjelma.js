@@ -90,7 +90,11 @@ const Ohjelma = (function () {
       case 'ed':
         return 'edellinen ' + (p.arvo >= 0 ? '+ ' : '− ') + lukuTekstina(Math.abs(p.arvo)) + ' kg';
       case 'pros': return lukuTekstina(p.arvo) + ' % 1RM:stä';
-      case 'rpe': return 'RPE ' + lukuTekstina(p.arvo);
+      case 'rpe': {
+        const varasto = 10 - p.arvo;
+        return 'RPE ' + lukuTekstina(p.arvo) +
+          (varasto >= 0 && varasto <= 5 ? ' (n. ' + lukuTekstina(varasto) + ' toistoa varastoon)' : '');
+      }
       case 'kehonpaino': return 'kehonpaino';
       case 'edellinen': return 'edellisen kerran paino';
       default: return 'tunnistamaton: "' + String(merkinta) + '"';
@@ -403,6 +407,48 @@ const Ohjelma = (function () {
     return { harjoitus: harjoitukset[seuraava], viikko: viikko, kesken: false, viimeisin: viimeisin, tehdyt: {} };
   }
 
+  // ─── 1RM-arvio ──────────────────────────────────────────────────────
+
+  const ARVIO_KIRJAUKSIA = 5;   // montako viimeisintä kertaa huomioidaan
+  const ARVIO_MAX_TOISTOT = 12; // Epley epätarkka tätä pidemmillä sarjoilla
+
+  /**
+   * Yhden toiston maksimin arvio liikkeen viimeisimmistä kirjauksista
+   * (Epley: paino × (1 + toistot / 30), 1 toisto = paino). Paras arvio
+   * viidestä viimeisimmästä kerrasta; yli 12 toiston sarjat ohitetaan.
+   * Palauttaa { arvo, paino, toistot, date } tai null.
+   */
+  function arvio1RM(kirjaukset, liikeNimi) {
+    const omat = kirjaukset.filter(function (k) { return k.exercise === liikeNimi; })
+      .sort(function (a, b) {
+        const x = a.date + ' ' + (a.time || ''), y = b.date + ' ' + (b.time || '');
+        return x < y ? 1 : x > y ? -1 : 0;
+      })
+      .slice(0, ARVIO_KIRJAUKSIA);
+
+    let paras = null;
+    omat.forEach(function (k) {
+      (k.sets || []).forEach(function (s) {
+        const w = Number(s.weight), r = Number(s.reps);
+        if (!(w > 0) || !(r >= 1) || r > ARVIO_MAX_TOISTOT) return;
+        const arvo = r === 1 ? w : w * (1 + r / 30);
+        if (!paras || arvo > paras.arvo) paras = { arvo: arvo, paino: w, toistot: r, date: k.date };
+      });
+    });
+    return paras;
+  }
+
+  function pyorista(arvo, askel) {
+    const a = askel > 0 ? askel : 2.5;
+    return Math.round(Math.round(arvo / a) * a * 1000) / 1000;
+  }
+
+  /** Prosenttitavoite kiloina 1RM-arviosta, pyöristettynä. null = ei arviota. */
+  function prosenttiPaino(prosentti, arvio, askel) {
+    if (!arvio) return null;
+    return pyorista(arvio.arvo * prosentti / 100, askel);
+  }
+
   // ─── Esitäyttö ──────────────────────────────────────────────────────
 
   /**
@@ -410,10 +456,13 @@ const Ohjelma = (function () {
    *   tavoite:   normalisoitu ohjelman liike
    *   edellinen: saman liikkeen edellinen kirjaus tai null
    *   kehonpaino: liike on kehonpainoliike
+   *   arvio:     arvio1RM():n tulos tai null (prosenttitavoitteisiin)
+   *   askel:     prosenttipainon pyöristys kiloina (oletus 2,5)
    * Palauttaa { sarjoja, painot[], toistot[] } — null = ei ehdotusta.
-   * %1RM ja RPE: edellisen kerran paino (laskenta vaiheessa 9).
+   * %1RM: arviosta, ilman arviota edellisen kerran paino. RPE: edellisen
+   * kerran paino; tavoite näytetään tekstinä.
    */
-  function ehdotus(tavoite, edellinen, kehonpaino) {
+  function ehdotus(tavoite, edellinen, kehonpaino, arvio, askel) {
     const edSarjat = edellinen && edellinen.sets ? edellinen.sets : [];
     const edSarja = function (i) { return edSarjat[i] || edSarjat[edSarjat.length - 1] || null; };
 
@@ -430,6 +479,7 @@ const Ohjelma = (function () {
       if (kehonpaino || p.laji === 'kehonpaino') paino = null;
       else if (p.laji === 'kg') paino = p.arvo;
       else if (p.laji === 'ed') paino = edPaino === null ? null : Math.max(0, Math.round((edPaino + p.arvo) * 1000) / 1000);
+      else if (p.laji === 'pros' && arvio) paino = prosenttiPaino(p.arvo, arvio, askel);
       else paino = edPaino;
       painot.push(paino);
 
@@ -550,6 +600,8 @@ const Ohjelma = (function () {
     sovitaLiike: sovitaLiike,
     seuraavaHarjoitus: seuraavaHarjoitus,
     ehdotus: ehdotus,
+    arvio1RM: arvio1RM,
+    prosenttiPaino: prosenttiPaino,
     kuvaaTavoite: kuvaaTavoite,
     luoKehote: luoKehote,
     uusiTunnus: uusiTunnus,
